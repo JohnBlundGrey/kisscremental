@@ -91,9 +91,9 @@ export const GARNISHES = [
   ...(SHOW_FOUR_INGREDIENTS ? ["Mint", "Lemon", "Cherry"] : []),
 ];
 
-/** Picks a random order: beer 80% of the time, otherwise one of the drinks. */
+/** Picks a random order: beer 60% of the time, otherwise one of the drinks. */
 export const pickOrder = () =>
-  RECIPES[Math.random() < 0.8 ? 0 : random(1, RECIPES.length - 1)];
+  RECIPES[Math.random() < 0.6 ? 0 : random(1, RECIPES.length - 1)];
 
 /** Whether the ingredients make the recipe, in any order. */
 export const isRightMix = (recipe: Recipe, ingredients: string[]) =>
