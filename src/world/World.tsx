@@ -1,164 +1,39 @@
-import {
-  buyDrink,
-  changePace,
-  endMeeting,
-  setBuyMode,
-  unlockProducer,
-} from "../game/actions";
-import {
-  getDetermination,
-  getDrinkInterest,
-  getDrinkPrice,
-  getMaxPatience,
-  getNextDeterminationGoal,
-} from "../game/meeting";
-import { getPace, getPaceGoal, PACE_PRODUCER } from "../game/pace";
-import {
-  BUY_MODES,
-  getInterestRate,
-  getRevealedCount,
-  getVisibleCount,
-  PRODUCERS,
-} from "../game/producers";
-import { getAttraction } from "../game/stats";
+import { useState } from "react";
+import { hasAchievement } from "../game/achievements";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
-import { buttonClass } from "../styles";
 import { Bar } from "./Bar";
-import { format, formatPrice } from "./format";
-import { getGirlImage } from "./images";
-import { Producers } from "./Producers";
+import { Gym } from "./Gym";
+import { Meeting } from "./Meeting";
 
-/** World tab. Shows the current meeting, or a button to start one. */
+const PLACES = ["Bar", "Gym"] as const;
+
+/** World tab. Shows the current meeting, or the bar or the gym to find a girl to meet. */
 export const World = () => {
-  const {
-    active,
-    girl,
-    interest,
-    peakInterest,
-    patienceSpent,
-    producers,
-    paceChanges,
-    drinks,
-  } = useMeetingStore();
-  const { buyMode, hasJob, money, stats, unlockedProducers, youUnlocked } =
-    usePlayerStore();
-  const maxPatience = getMaxPatience(stats, girl);
-  const determination = getDetermination(peakInterest);
-  const nextProducer = PRODUCERS.at(unlockedProducers);
+  const { active } = useMeetingStore();
+  const { achievements } = usePlayerStore();
+  const [place, setPlace] = useState<(typeof PLACES)[number]>("Bar");
 
-  if (!active) {
-    return (
-      <main className="relative min-h-screen min-w-0 flex-1">
-        {peakInterest > 0 && (
-          <p className="absolute z-10 m-6 rounded bg-(--bg) px-3 py-1">
-            Peak interest: {format(peakInterest)} (+{determination}{" "}
-            determination)
-          </p>
-        )}
-        <Bar />
-      </main>
-    );
-  }
+  if (active) return <Meeting />;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 p-6">
-      <section className="flex gap-4">
-        <img
-          className="h-72 w-48 rounded border border-(--border)"
-          src={getGirlImage(girl, paceChanges)}
-          alt={girl.name}
-        />
-        <div>
-          <h2 className="text-(--text-h)">
-            {girl.name}, {girl.age}
-          </h2>
-          <p>{girl.hairColor} hair</p>
-          <p>Interested in {girl.interests.join(", ")}</p>
-          <p title="Her average impression of your stats. Her interests count twice.">
-            Attraction: {getAttraction(stats, girl).toFixed(1)}%
-          </p>
-          {hasJob && (
-            <button
-              className={`${buttonClass} mt-2`}
-              disabled={
-                money < getDrinkPrice(drinks) ||
-                interest < getDrinkInterest(drinks) ||
-                patienceSpent === 0
-              }
-              onClick={buyDrink}
-            >
-              Buy her a drink (${getDrinkPrice(drinks)},{" "}
-              {formatPrice(getDrinkInterest(drinks))} interest)
-            </button>
-          )}
-        </div>
-      </section>
-      <label>
-        Patience: {maxPatience - patienceSpent}
-        <progress
-          className="block w-full accent-(--accent)"
-          max={maxPatience}
-          value={maxPatience - patienceSpent}
-        />
-      </label>
-      <p>
-        Interest: {format(interest)} (+
-        {format(
-          getInterestRate(
-            producers,
-            stats,
-            girl,
-            paceChanges,
-            unlockedProducers,
-          ),
+    <main className="relative min-h-screen min-w-0 flex-1">
+      <div className="absolute z-10 m-6 flex flex-col items-start gap-2">
+        {hasAchievement(achievements, "Workout Partner") && (
+          <div className="flex gap-2 rounded bg-(--bg) p-1">
+            {PLACES.map((name) => (
+              <button
+                key={name}
+                className={`cursor-pointer rounded px-3 py-1 ${place === name ? "bg-(--accent-bg) text-(--text-h)" : ""}`}
+                onClick={() => setPlace(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         )}
-        /s)
-      </p>
-      {paceChanges > 0 && <p>Pace: x{getPace(paceChanges)}</p>}
-      {youUnlocked && (
-        <p>
-          Peak: {format(peakInterest)} (+{determination} determination, next at{" "}
-          {formatPrice(getNextDeterminationGoal(peakInterest))})
-        </p>
-      )}
-      <Producers />
-      {nextProducer &&
-        getRevealedCount(producers) > unlockedProducers &&
-        peakInterest >= nextProducer.unlockCost && (
-          <button
-            className={buttonClass}
-            disabled={interest < nextProducer.unlockCost}
-            onClick={unlockProducer}
-          >
-            Unlock {nextProducer.name} ({formatPrice(nextProducer.unlockCost)})
-          </button>
-        )}
-      {getVisibleCount(producers, unlockedProducers) > PACE_PRODUCER && (
-        <button
-          className={buttonClass}
-          disabled={producers[PACE_PRODUCER].bought < getPaceGoal(paceChanges)}
-          onClick={changePace}
-        >
-          Change of pace ({producers[PACE_PRODUCER].bought}/
-          {getPaceGoal(paceChanges)} {PRODUCERS[PACE_PRODUCER].name})
-        </button>
-      )}
-      <label>
-        Buy:{" "}
-        <select
-          className="rounded border border-(--accent-border) bg-(--bg) px-3 py-1"
-          value={buyMode}
-          onChange={(event) => setBuyMode(event.target.value)}
-        >
-          {BUY_MODES.map((mode) => (
-            <option key={mode}>{mode}</option>
-          ))}
-        </select>
-      </label>
-      <button className={buttonClass} onClick={endMeeting}>
-        End meeting
-      </button>
+      </div>
+      {place === "Gym" ? <Gym /> : <Bar />}
     </main>
   );
 };

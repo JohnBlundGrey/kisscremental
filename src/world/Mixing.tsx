@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { serve } from "../game/actions";
-import { ALCOHOL, GARNISHES, MIXERS, RECIPES } from "../game/drinks";
+import { hasAchievement } from "../game/achievements";
+import { ALCOHOL, GARNISHES, getAvailable, getRecipes, MIXERS } from "../game/drinks";
 import { SERVE_SECONDS } from "../game/locations";
 import { usePlayerStore } from "../store/playerStore";
 
 /** The customer's order and what's been added so far, beer on the counter, and a row under the counter with alcohol, mixers, garnishes and the recipes, placed on the bar background. Serves once enough ingredients are added. */
 export const Mixing = () => {
-  const { customer, serveTimeLeft } = usePlayerStore();
+  const { achievements, customer, serveTimeLeft } = usePlayerStore();
   const [mixed, setMixed] = useState<string[]>([]);
+  const advanced = hasAchievement(achievements, "Signature Cocktail");
 
   const add = (ingredient: string) => {
     const next = [...mixed, ingredient];
@@ -52,16 +54,16 @@ export const Mixing = () => {
       </div>
       <div className="absolute top-[83%] right-[2%] left-[2%] flex items-start gap-4">
         <div className="grid grid-flow-col grid-rows-3 gap-1">
-          {ALCOHOL.map(ingredientButton)}
+          {getAvailable(ALCOHOL, advanced).map(ingredientButton)}
         </div>
         <div className="grid grid-flow-col grid-rows-3 gap-1">
-          {MIXERS.map(ingredientButton)}
+          {getAvailable(MIXERS, advanced).map(ingredientButton)}
         </div>
         <div className="grid grid-cols-[auto_auto] gap-1">
-          {GARNISHES.map(ingredientButton)}
+          {getAvailable(GARNISHES, advanced).map(ingredientButton)}
         </div>
         <ul className="max-h-28 min-w-0 flex-1 overflow-y-auto rounded bg-black/60 px-3 py-2 text-sm text-white">
-          {RECIPES.slice(1).map(({ name, ingredients }) => (
+          {getRecipes(advanced).slice(1).map(({ name, ingredients }) => (
             <li key={name}>
               <span className="font-bold text-(--accent)">{name}</span>:{" "}
               {ingredients.join(", ")}

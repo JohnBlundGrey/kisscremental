@@ -9,7 +9,7 @@ export const useMeetingStore = create(
   persist(
     () => ({
       ...createMeeting(
-        generateGirl(2, usePlayerStore.getInitialState().stats),
+        generateGirl(usePlayerStore.getInitialState().stats, "Bar"),
         usePlayerStore.getInitialState().stats,
         0,
       ),

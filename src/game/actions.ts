@@ -1,23 +1,29 @@
+import { isEqual } from "lodash-es";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
+import { earnAchievements } from "./achievements";
 import { isRightMix } from "./drinks";
 import { generateGirl, type Stat } from "./girls";
 import {
-  addBarGirl,
   ARRIVAL_SECONDS,
   createCustomer,
+  getAdvertisingPrice,
+  getArrivalSeconds,
   getNextPlayerScore,
   getTip,
+  getPlayerScoreDecay,
   impressBarGirl,
-  PLAYER_SCORE_DECAY,
+  impressGymGirls,
+  passPlaceTime,
   SERVE_SECONDS,
 } from "./locations";
 import {
   createMeeting,
   DRINK_PATIENCE,
+  DRINK_PRICE,
   getDetermination,
   getDrinkInterest,
-  getDrinkPrice,
+  getPacePatience,
   STARTING_INTEREST,
 } from "./meeting";
 import {
@@ -29,6 +35,7 @@ import {
   PRODUCERS,
 } from "./producers";
 import { getLevelCost } from "./stats";
+import { getFitnessRolls, passTrainingTime, REP_SECONDS } from "./training";
 
 const { setState: setMeeting } = useMeetingStore;
 const { setState: setPlayer } = usePlayerStore;
@@ -39,13 +46,16 @@ export const resetGame = () => {
   setMeeting(useMeetingStore.getInitialState());
 };
 
-/** Approaches a girl at the bar, who leaves the bar, and starts a meeting with her, replacing the current one. Raises the player score. Unspent determination is lost. */
-export const approachGirl = (index: number) => {
-  const { barGirls, playerScore, stats } = usePlayerStore.getState();
-  setMeeting(createMeeting(barGirls[index].girl, stats, playerScore));
+/** Approaches a girl at the bar or the gym, who leaves, and starts a meeting with her, replacing the current one. Raises the player score. Unspent determination is lost. */
+export const approachGirl = (place: "Bar" | "Gym", index: number) => {
+  const { barGirls, gymGirls, playerScore, stats } = usePlayerStore.getState();
+  const girls = place === "Bar" ? barGirls : gymGirls;
+  setMeeting(createMeeting(girls[index].girl, stats, playerScore));
   setPlayer({
     determination: 0,
-    barGirls: barGirls.toSpliced(index, 1),
+    ...(place === "Bar"
+      ? { barGirls: barGirls.toSpliced(index, 1) }
+      : { gymGirls: gymGirls.toSpliced(index, 1) }),
     playerScore: getNextPlayerScore(playerScore),
   });
 };
@@ -56,8 +66,8 @@ export const unlockStat = () =>
 
 /** Spends determination to level up a stat. Doesn't check if it's affordable. */
 export const levelUp = (stat: Stat) =>
-  setPlayer(({ determination, stats, hasJob }) => ({
-    determination: determination - getLevelCost(stats, stat, hasJob),
+  setPlayer(({ determination, stats, hasJob, strength }) => ({
+    determination: determination - getLevelCost(stats, stat, hasJob, strength),
     stats: { ...stats, [stat]: stats[stat] + 1 },
   }));
 
@@ -80,11 +90,11 @@ export const buy = (index: number, count: number) =>
 
 /** Spends interest and patience to ascend a producer. Doesn't check if it's unlocked or affordable. */
 export const ascend = (index: number) =>
-  setMeeting(({ interest, patienceSpent, producers }) => {
+  setMeeting(({ girl, interest, patienceSpent, producers }) => {
     const { amount, bought, ascension } = producers[index];
     return {
       interest: interest - getAscensionCost(index, ascension),
-      patienceSpent: patienceSpent + getAscensionPatience(ascension),
+      patienceSpent: patienceSpent + getAscensionPatience(index, ascension, girl),
       producers: producers.with(index, {
         amount,
         bought,
@@ -102,31 +112,51 @@ export const unlockProducer = () => {
   setPlayer({ unlockedProducers: unlockedProducers + 1 });
 };
 
-/** Resets interest and producers to speed up every producer for the rest of the meeting. Unlocks the Locations tab. Doesn't check if enough have been bought. */
+/** Resets interest and producers to speed up every producer for the rest of the meeting, and gives back patience from the creativity milestone. Unlocks the Locations tab and any achievements reached. Doesn't check if enough have been bought. */
 export const changePace = () => {
-  setMeeting(({ paceChanges }) => ({
+  const { girl, paceChanges, patienceSpent } = useMeetingStore.getState();
+  const { stats } = usePlayerStore.getState();
+  setMeeting({
     interest: STARTING_INTEREST,
-    producers: createProducers(usePlayerStore.getState().stats),
+    patienceSpent: Math.max(0, patienceSpent - getPacePatience(stats, girl)),
+    producers: createProducers(stats),
     paceChanges: paceChanges + 1,
-  }));
-  setPlayer({ locationsUnlocked: true });
+  });
+  setPlayer(({ achievements, newAchievement }) => {
+    const earned = earnAchievements(achievements, girl, paceChanges + 1);
+    return {
+      locationsUnlocked: true,
+      achievements: earned,
+      newAchievement: newAchievement || !isEqual(earned, achievements),
+    };
+  });
 };
+
+/** Marks new achievements as seen. */
+export const seeAchievements = () => setPlayer({ newAchievement: false });
 
 /** Takes the bar job, which lets the player serve customers and makes charm cheaper to level. Doesn't check the charm requirement. */
 export const takeJob = () => setPlayer({ hasJob: true });
 
+/** Spends money on the next advertising level, making girls arrive at the bar faster. Doesn't check the charm requirement or if it's affordable. */
+export const buyAdvertising = () =>
+  setPlayer(({ advertising, money }) => ({
+    advertising: advertising + 1,
+    money: money - getAdvertisingPrice(advertising),
+  }));
+
 /** Starts serving the customer at the counter if the ingredients make their order. They pay when it's done. A wrong mix sends them away unpaid. Doesn't check if already serving. */
 export const serve = (ingredients: string[]) =>
-  setPlayer(({ barGirls, customer }) =>
+  setPlayer(({ achievements, barGirls, customer }) =>
     isRightMix(customer.order, ingredients)
       ? { serveTimeLeft: SERVE_SECONDS }
-      : { customer: createCustomer(barGirls) },
+      : { customer: createCustomer(barGirls, achievements) },
   );
 
 /** Spends money and interest to buy her a drink, giving back patience up to her max. Doesn't check if it's affordable. */
 export const buyDrink = () => {
   const { drinks } = useMeetingStore.getState();
-  setPlayer(({ money }) => ({ money: money - getDrinkPrice(drinks) }));
+  setPlayer(({ money }) => ({ money: money - DRINK_PRICE }));
   setMeeting(({ interest, patienceSpent }) => ({
     interest: interest - getDrinkInterest(drinks),
     patienceSpent: Math.max(0, patienceSpent - DRINK_PATIENCE),
@@ -134,37 +164,75 @@ export const buyDrink = () => {
   }));
 };
 
+/** Starts a set with the given plates on the bar. Doesn't check if already lifting. */
+export const startSet = (plates: number[]) =>
+  setPlayer({
+    lifting: true,
+    liftPlates: plates,
+    reps: 0,
+    nextRepIn: REP_SECONDS,
+  });
+
 /** Ends the meeting, pays out determination and unlocks the You tab. */
 export const endMeeting = () => {
-  const { peakInterest } = useMeetingStore.getState();
+  const { girl, peakInterest } = useMeetingStore.getState();
   setMeeting({ active: false });
   setPlayer(({ determination }) => ({
     youUnlocked: true,
-    determination: determination + getDetermination(peakInterest),
+    determination: determination + getDetermination(peakInterest, girl),
   }));
 };
 
-/** Advances the game by the given time. Runs the bar, serves the customer and runs the meeting. */
+/** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. */
 export const tick = (seconds: number) => {
-  setPlayer(({ barGirls, nextGirlIn, playerScore, stats, unlockedStats }) => {
-    const arrived = nextGirlIn <= seconds;
+  setPlayer((state) => {
+    const { achievements, advertising, playerScore, stats } = state;
+    const bar = passPlaceTime(
+      state.barGirls,
+      state.nextGirlIn,
+      seconds,
+      getArrivalSeconds(advertising),
+      "Charm",
+      () => generateGirl(stats, "Bar"),
+    );
+    const gym = passPlaceTime(
+      state.gymGirls,
+      state.nextGymGirlIn,
+      seconds,
+      ARRIVAL_SECONDS,
+      "Fitness",
+      () => generateGirl(stats, "Gym"),
+    );
     return {
-      barGirls: arrived
-        ? addBarGirl(barGirls, generateGirl(unlockedStats, stats))
-        : barGirls,
-      nextGirlIn: nextGirlIn - seconds + (arrived ? ARRIVAL_SECONDS : 0),
-      playerScore: Math.max(0, playerScore - PLAYER_SCORE_DECAY * seconds),
+      barGirls: bar.girls,
+      nextGirlIn: bar.nextGirlIn,
+      gymGirls: gym.girls,
+      nextGymGirlIn: gym.nextGirlIn,
+      playerScore: Math.max(0, playerScore - getPlayerScoreDecay(achievements) * seconds),
     };
+  });
+  setPlayer((state) => {
+    const training = passTrainingTime(state, seconds);
+    return state.lifting && training.lifting === false
+      ? {
+          ...training,
+          gymGirls: impressGymGirls(
+            state.gymGirls,
+            getFitnessRolls(state.liftPlates, state.reps),
+            state.stats.Fitness,
+          ),
+        }
+      : training;
   });
 
   if (usePlayerStore.getState().hasJob) {
-    setPlayer(({ barGirls, customer, money, serveTimeLeft, stats }) => {
+    setPlayer(({ achievements, barGirls, customer, money, serveTimeLeft, stats }) => {
       const served = serveTimeLeft > 0 && serveTimeLeft <= seconds;
       const { order, girl } = customer;
       return {
         serveTimeLeft: Math.max(0, serveTimeLeft - seconds),
         money: served ? money + getTip(stats.Charm) * order.value : money,
-        customer: served ? createCustomer(barGirls) : customer,
+        customer: served ? createCustomer(barGirls, achievements) : customer,
         barGirls:
           served && order.name !== "Beer"
             ? impressBarGirl(barGirls, girl, stats.Charm)

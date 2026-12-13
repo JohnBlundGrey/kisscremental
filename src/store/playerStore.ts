@@ -1,12 +1,14 @@
-import { mergeWith, range } from "lodash-es";
+import { mergeWith } from "lodash-es";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { ACHIEVEMENTS } from "../game/achievements";
 import { generateGirl } from "../game/girls";
 import {
+  addGirl,
   ARRIVAL_SECONDS,
-  BAR_CAP,
   createCustomer,
 } from "../game/locations";
+import { MAX_ENERGY, RECORD_REPS } from "../game/training";
 
 const STARTING_STATS = { Fitness: 0, Charm: 0, Creativity: 0, Intelligence: 0 };
 
@@ -15,18 +17,42 @@ export const usePlayerStore = create(
   persist(
     () => ({
       youUnlocked: false,
+      /** Whether each of `ACHIEVEMENTS` is earned, in the same order. */
+      achievements: ACHIEVEMENTS.map(() => false),
+      /** Whether an achievement was earned since the Achievements tab was last opened. */
+      newAchievement: false,
       locationsUnlocked: false,
       hasJob: false,
       money: 0,
-      customer: createCustomer([]),
+      advertising: 0,
+      customer: createCustomer([], []),
       /** Seconds left serving the customer. 0 means they're waiting to be served. */
       serveTimeLeft: 0,
-      barGirls: range(BAR_CAP).map((seat) => ({
-        girl: generateGirl(2, STARTING_STATS),
-        seat,
-      })),
+      barGirls: addGirl([], generateGirl(STARTING_STATS, "Bar"), "Charm"),
       /** Seconds until the next girl arrives at the bar. */
       nextGirlIn: ARRIVAL_SECONDS,
+      /** Girls at the gym. Fills up before the gym is unlocked. */
+      gymGirls: addGirl([], generateGirl(STARTING_STATS, "Gym"), "Fitness"),
+      /** Seconds until the next girl arrives at the gym. */
+      nextGymGirlIn: ARRIVAL_SECONDS,
+      strength: 0,
+      /** Exp toward the next strength level. */
+      strengthExp: 0,
+      stamina: 0,
+      /** Exp toward the next stamina level. */
+      staminaExp: 0,
+      energy: MAX_ENERGY,
+      fatigue: 0,
+      /** Whether a set is in progress. */
+      lifting: false,
+      /** Plates on the bar in the current or last set. */
+      liftPlates: [] as number[],
+      /** Reps done in the current or last set. */
+      reps: 0,
+      /** Seconds until the next rep. */
+      nextRepIn: 0,
+      /** Heaviest weight lifted for each of `RECORD_REPS`, in the same order. */
+      records: RECORD_REPS.map(() => 0),
       playerScore: 0,
       unlockedProducers: 3,
       unlockedStats: 2,

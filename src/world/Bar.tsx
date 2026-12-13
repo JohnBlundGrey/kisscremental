@@ -1,10 +1,9 @@
 import { isEqual } from "lodash-es";
+import { hasAchievement } from "../game/achievements";
 import { approachGirl } from "../game/actions";
-import barImage from "../images/bar.jpeg";
-import customerImage from "../images/customer.jpeg";
-import moneyImage from "../images/money.png";
+import barImage from "../images/bar/bar.jpeg";
+import customerImage from "../images/bar/customer.jpeg";
 import { usePlayerStore } from "../store/playerStore";
-import { format } from "./format";
 import { getGirlImage } from "./images";
 import { Mixing } from "./Mixing";
 
@@ -15,9 +14,9 @@ const SEATS = [
   { left: 76, top: 52 },
 ];
 
-/** The player score and the girls at the bar as round image buttons on the full-width bar background. Clicking one approaches her. With the job, also shows money, the customer at the counter and the mixing area. A girl who orders leaves her seat while at the counter. */
+/** The player score and the girls at the bar as round image buttons on the full-width bar background. Clicking one approaches her. With the job, also shows the customer at the counter and the mixing area. A girl who orders leaves her seat while at the counter. */
 export const Bar = () => {
-  const { barGirls, customer, hasJob, money, playerScore } = usePlayerStore();
+  const { achievements, barGirls, customer, hasJob, playerScore } = usePlayerStore();
 
   return (
     <div className="relative w-full">
@@ -38,7 +37,12 @@ export const Bar = () => {
             left: `${SEATS[seat].left}%`,
             top: `${SEATS[seat].top}%`,
           }}
-          onClick={() => approachGirl(index)}
+          title={
+            hasAchievement(achievements, "Reading the Room")
+              ? `Interested in ${girl.interests.join(", ")}`
+              : undefined
+          }
+          onClick={() => approachGirl("Bar", index)}
         >
           <img
             className="size-full object-cover object-top"
@@ -54,14 +58,6 @@ export const Bar = () => {
             src={customer.girl ? getGirlImage(customer.girl, 0) : customerImage}
             alt=""
           />
-          <img
-            className="absolute top-[76%] left-[10%] aspect-square w-[5%] -translate-1/2 rounded-full border border-(--border)"
-            src={moneyImage}
-            alt="Money"
-          />
-          <p className="absolute top-[76%] left-[13%] -translate-y-1/2 rounded bg-black/60 px-3 py-1 text-white">
-            {format(money)}
-          </p>
           <Mixing />
         </>
       )}

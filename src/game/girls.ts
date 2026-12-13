@@ -1,4 +1,4 @@
-import { mapValues, random, sample } from "lodash-es";
+import { mapValues, random, sample, sum, without } from "lodash-es";
 
 const NAMES = [
   "Alice",
@@ -31,30 +31,74 @@ export const STATS = ["Fitness", "Charm", "Creativity", "Intelligence"] as const
 /** Name of a stat. */
 export type Stat = (typeof STATS)[number];
 
+type Place = "Bar" | "Gym";
+
+type Archetype = {
+  name: string;
+  /** Higher tiers have less patience and pay more determination. Normal girls are tier 0. */
+  tier: number;
+  /** Chance that a girl arriving at the place is this archetype. */
+  spawnChance: Partial<Record<Place, number>>;
+  /** How likely each stat is as her interest, relative to unlisted stats at 1. */
+  interestWeights: Partial<Record<Stat, number>>;
+};
+
+/** Stat a normal girl at the place has as her interest 75% of the time. */
+const PLACE_FAVORED: Partial<Record<Place, Stat>> = { Gym: "Fitness" };
+
+/** Archetypes other than normal, which is what a girl is when none of these roll. */
+const ARCHETYPES = [
+  { name: "Climber", tier: 1, spawnChance: { Gym: 0.1 }, interestWeights: { Fitness: 4 } },
+] satisfies Archetype[];
+
+/** Picks an archetype for a girl arriving at the place, or none for a normal girl. */
+const rollArchetype = (place: Place) =>
+  ARCHETYPES.find(({ spawnChance }: Archetype) => Math.random() < (spawnChance[place] ?? 0));
+
+/** Picks a stat as her interest, weighted by `interestWeights`. */
+const pickInterest = ({ interestWeights }: Archetype) => {
+  const weights = STATS.map((stat) => interestWeights[stat] ?? 1);
+  let roll = Math.random() * sum(weights);
+  return STATS.find((_, index) => (roll -= weights[index]) < 0) ?? STATS[0];
+};
+
 /** Rolls how impressed a girl is by a stat, in whole percent. Levels raise it, with less effect the higher they get, and each percent above that is 40% as likely as the one before. */
 const rollImpression = (level: number) =>
   Math.floor(level ** 0.7 / 3 + Math.log(1 - Math.random()) / Math.log(0.4));
 
-/** Creates a random girl interested in one of the unlocked stats, with her impression of each of your stats. */
-export const generateGirl = (
-  unlockedStats: number,
-  stats: Record<Stat, number>,
-) => ({
-  name: sample(NAMES),
-  age: random(18, 25),
-  hairColor: sample(HAIR_COLORS),
-  interests: [STATS[random(unlockedStats - 1)]],
-  impressions: mapValues(stats, rollImpression),
-});
+/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
+export const generateGirl = (stats: Record<Stat, number>, place: Place) => {
+  const archetype = rollArchetype(place);
+  const favored = PLACE_FAVORED[place];
+  const interest = archetype
+    ? pickInterest(archetype)
+    : favored && Math.random() < 0.75
+      ? favored
+      : sample(STATS);
+  const others = without(STATS, interest);
+  return {
+    name: sample(NAMES),
+    age: random(18, 25),
+    hairColor: sample(HAIR_COLORS),
+    archetype: archetype?.name ?? "Normal",
+    interests: [interest],
+    dislikes: archetype ? [others[random(others.length - 1)]] : [],
+    impressions: mapValues(stats, rollImpression),
+  };
+};
 
 /** A generated girl. */
 export type Girl = ReturnType<typeof generateGirl>;
 
-/** Rolls her impression of your charm again and keeps the higher one. */
-export const impressWithCharm = (girl: Girl, charm: number) => ({
+/** Her archetype's tier, or 0 for a normal girl. */
+export const getTier = ({ archetype }: Girl) =>
+  ARCHETYPES.find(({ name }) => name === archetype)?.tier ?? 0;
+
+/** Rolls her impression of one of your stats again and keeps the higher one. */
+export const impress = (girl: Girl, stat: Stat, level: number) => ({
   ...girl,
   impressions: {
     ...girl.impressions,
-    Charm: Math.max(girl.impressions.Charm, rollImpression(charm)),
+    [stat]: Math.max(girl.impressions[stat], rollImpression(level)),
   },
 });

@@ -1,32 +1,51 @@
-import type { Girl, Stat } from "./girls";
+import { type Girl, getTier, type Stat } from "./girls";
 import { createProducers } from "./producers";
-import { getAttraction } from "./stats";
+import { getAttraction, STAT_MILESTONES } from "./stats";
 
 /** Interest at the start of a meeting and after a change of pace. */
 export const STARTING_INTEREST = 10;
 
-/** Patience at the start of a meeting. Doubles for every percent of attraction. */
+/** Max patience multiplier per tier. */
+const TIER_PATIENCE = 0.5;
+
+/** Patience at the start of a meeting. Doubles for every percent of attraction, and is multiplied by `TIER_PATIENCE` per tier. */
 export const getMaxPatience = (stats: Record<Stat, number>, girl: Girl) =>
-  Math.round(30 * 2 ** getAttraction(stats, girl));
+  Math.round(30 * 2 ** getAttraction(stats, girl) * TIER_PATIENCE ** getTier(girl));
+
+/** Patience a change of pace gives back, up to her max: 10% of max patience from the creativity milestone, otherwise 0. */
+export const getPacePatience = (stats: Record<Stat, number>, girl: Girl) =>
+  stats.Creativity >= STAT_MILESTONES.Creativity.pacePatience.level
+    ? Math.round(getMaxPatience(stats, girl) * 0.1)
+    : 0;
 
 /** Patience a drink gives back, up to her max. */
 export const DRINK_PATIENCE = 50;
 
-/** Money price of the next drink in a meeting: 25, then doubling. */
-export const getDrinkPrice = (drinks: number) => 25 * 2 ** drinks;
+/** Money price of a drink in a meeting. */
+export const DRINK_PRICE = 25;
 
 /** Interest price of the next drink in a meeting: 1e10, then x1e10. */
 export const getDrinkInterest = (drinks: number) => 1e10 ** (drinks + 1);
 
 const DETERMINATION_DIVISOR = 10_000;
 
-/** Determination earned for a meeting's peak interest. */
-export const getDetermination = (peakInterest: number) =>
-  Math.max(0, Math.floor(Math.log10(peakInterest / DETERMINATION_DIVISOR)));
+/** Determination multiplier per tier. */
+const TIER_DETERMINATION = 2;
+
+/** Determination per power of ten of peak interest: `TIER_DETERMINATION` per tier. */
+const getDeterminationRate = (girl: Girl) => TIER_DETERMINATION ** getTier(girl);
+
+/** Determination earned for a meeting's peak interest. Spread evenly over each power of ten, so a rate of 2 pays at 1e5, 3.2e5, 1e6 and so on. */
+export const getDetermination = (peakInterest: number, girl: Girl) =>
+  Math.max(
+    0,
+    Math.floor(getDeterminationRate(girl) * Math.log10(peakInterest / DETERMINATION_DIVISOR)),
+  );
 
 /** Peak interest needed to earn one more determination. */
-export const getNextDeterminationGoal = (peakInterest: number) =>
-  DETERMINATION_DIVISOR * 10 ** (getDetermination(peakInterest) + 1);
+export const getNextDeterminationGoal = (peakInterest: number, girl: Girl) =>
+  DETERMINATION_DIVISOR *
+  10 ** ((getDetermination(peakInterest, girl) + 1) / getDeterminationRate(girl));
 
 /** Creates the starting state for a meeting with a girl. The player score in percent is taken from her patience. */
 export const createMeeting = (

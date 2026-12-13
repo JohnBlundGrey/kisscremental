@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { levelUp, unlockStat } from "../game/actions";
 import { STATS } from "../game/girls";
-import {
-  getLevelCost,
-  getStatBuff,
-  STAT_MILESTONES,
-  STAT_UNLOCKS,
-} from "../game/stats";
+import { getLevelCost, getStatBuff, STAT_MILESTONES, STAT_UNLOCKS } from "../game/stats";
 import { Locations } from "../locations/Locations";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
@@ -27,6 +22,7 @@ export const You = () => {
     hasJob,
     locationsUnlocked,
     stats,
+    strength,
     unlockedProducers,
     unlockedStats,
   } = usePlayerStore();
@@ -54,16 +50,16 @@ export const You = () => {
         <>
           <p>Determination: {determination}</p>
           {STATS.slice(0, unlockedStats).map((stat) => {
-            const cost = getLevelCost(stats, stat, hasJob);
-            const unlockedMilestones = Object.values(
-              STAT_MILESTONES[stat],
-            ).filter(({ level }) => level <= stats[stat]);
+            const cost = getLevelCost(stats, stat, hasJob, strength);
+            const unlockedMilestones = Object.values(STAT_MILESTONES[stat]).filter(
+              ({ level }) => level <= stats[stat],
+            );
             return (
               <div key={stat} className="flex items-center justify-between">
                 <div>
                   <p>
-                    {stat} {stats[stat]}: +
-                    {getStatBuff(stat, stats[stat]) * 100}% {STAT_EFFECTS[stat]}
+                    {stat} {stats[stat]}: +{getStatBuff(stat, stats[stat]) * 100}%{" "}
+                    {STAT_EFFECTS[stat]}
                   </p>
                   {unlockedMilestones.map(({ description }) => (
                     <p key={description}>{description}</p>
@@ -79,16 +75,15 @@ export const You = () => {
               </div>
             );
           })}
-          {nextStat &&
-            unlockedProducers >= STAT_UNLOCKS[nextStat].producers && (
-              <button
-                className={buttonClass}
-                disabled={determination < STAT_UNLOCKS[nextStat].cost}
-                onClick={unlockStat}
-              >
-                Unlock {nextStat} ({STAT_UNLOCKS[nextStat].cost})
-              </button>
-            )}
+          {nextStat && unlockedProducers >= STAT_UNLOCKS[nextStat].producers && (
+            <button
+              className={buttonClass}
+              disabled={determination < STAT_UNLOCKS[nextStat].cost}
+              onClick={unlockStat}
+            >
+              Unlock {nextStat} ({STAT_UNLOCKS[nextStat].cost})
+            </button>
+          )}
         </>
       )}
     </main>

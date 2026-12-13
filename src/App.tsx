@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { resetGame } from "./game/actions";
+import { Achievements } from "./achievements/Achievements";
+import { resetGame, seeAchievements } from "./game/actions";
 import { useGameClock } from "./game/useGameClock";
+import { KeyStats } from "./KeyStats";
 import { usePlayerStore } from "./store/playerStore";
 import { World } from "./world/World";
 import { You } from "./you/You";
 
-const TABS = ["World", "You"] as const;
+const TABS = ["World", "You", "Achievements"] as const;
 
 const App = () => {
   const youUnlocked = usePlayerStore((state) => state.youUnlocked);
-  const unlockedTabs = { World: true, You: youUnlocked };
+  const achievementsUnlocked = usePlayerStore((state) => state.achievements.some(Boolean));
+  const newAchievement = usePlayerStore((state) => state.newAchievement);
+  const unlockedTabs = { World: true, You: youUnlocked, Achievements: achievementsUnlocked };
   const [tab, setTab] = useState<(typeof TABS)[number]>("World");
 
   useGameClock();
@@ -21,11 +25,18 @@ const App = () => {
           <button
             key={name}
             className={`cursor-pointer rounded px-3 py-1 text-left ${tab === name ? "bg-(--accent-bg) text-(--text-h)" : ""}`}
-            onClick={() => setTab(name)}
+            onClick={() => {
+              setTab(name);
+              if (name === "Achievements") seeAchievements();
+            }}
           >
             {name}
+            {name === "Achievements" && newAchievement && (
+              <span className="ml-2 inline-block size-2 rounded-full bg-(--accent)" />
+            )}
           </button>
         ))}
+        <KeyStats />
         <button
           className="mt-auto cursor-pointer px-3 py-1 text-left"
           onClick={() => {
@@ -39,6 +50,7 @@ const App = () => {
       </nav>
       {tab === "World" && <World />}
       {tab === "You" && <You />}
+      {tab === "Achievements" && <Achievements />}
     </div>
   );
 };

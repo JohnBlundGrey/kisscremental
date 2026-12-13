@@ -94,8 +94,16 @@ export const getTotalCost = (index: number, bought: number, count: number) =>
 export const getAscensionCost = (index: number, ascension: number) =>
   6 * getCost(index, getMilestone(ascension) - 1);
 
-/** Patience needed for a producer's next ascension. Each one costs twice as much as the last. */
-export const getAscensionPatience = (ascension: number) => 5 * 2 ** ascension;
+/** Patience multiplier for ascending the producer of a stat she dislikes. */
+const DISLIKED_ASCENSION_PATIENCE = 2;
+
+/** Patience needed for a producer's next ascension. Each one costs twice as much as the last, and `DISLIKED_ASCENSION_PATIENCE` times more if she dislikes its stat. Old saves have girls without dislikes. */
+export const getAscensionPatience = (index: number, ascension: number, girl: Girl) => {
+  const stat = PRODUCER_STATS.at(index);
+  return (
+    5 * 2 ** ascension * (stat && girl.dislikes?.includes(stat) ? DISLIKED_ASCENSION_PATIENCE : 1)
+  );
+};
 
 /** Whether enough have been bought for the next ascension. */
 export const canAscend = (bought: number, ascension: number) =>

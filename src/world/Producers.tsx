@@ -26,7 +26,7 @@ export const Producers = () => {
     const count = getBuyCount(buyMode, index, bought, ascension, interest);
     const cost = getTotalCost(index, bought, count);
     const ascensionCost = getAscensionCost(index, ascension);
-    const patienceCost = getAscensionPatience(ascension);
+    const patienceCost = getAscensionPatience(index, ascension, girl);
     return (
       <div key={name} className="flex items-center justify-between">
         <span>
