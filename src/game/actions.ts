@@ -1,17 +1,19 @@
-import { isEqual } from "lodash-es";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
-import { earnAchievements } from "./achievements";
+import { type AchievementName, addAchievements, hasAchievement } from "./achievements";
+import { getPaceAchievements } from "./pace";
 import { isRightMix } from "./drinks";
 import { generateGirl, type Stat } from "./girls";
 import {
-  ARRIVAL_SECONDS,
+  BAR_SEATS,
   createCustomer,
   getAdvertisingPrice,
   getArrivalSeconds,
   getNextPlayerScore,
   getTip,
   getPlayerScoreDecay,
+  GYM_ARRIVAL_SECONDS,
+  GYM_SEATS,
   impressBarGirl,
   impressGymGirls,
   passPlaceTime,
@@ -23,6 +25,7 @@ import {
   DRINK_PRICE,
   getDetermination,
   getDrinkInterest,
+  getMaxPatience,
   getPacePatience,
   STARTING_INTEREST,
 } from "./meeting";
@@ -35,7 +38,8 @@ import {
   PRODUCERS,
 } from "./producers";
 import { getLevelCost } from "./stats";
-import { getFitnessRolls, passTrainingTime, REP_SECONDS } from "./training";
+import { getTensionRate, rollActionPatience, type TensionAction } from "./tension";
+import { getFeatMultiplier, getFitnessRolls, passTrainingTime, REP_SECONDS } from "./training";
 
 const { setState: setMeeting } = useMeetingStore;
 const { setState: setPlayer } = usePlayerStore;
@@ -122,15 +126,16 @@ export const changePace = () => {
     producers: createProducers(stats),
     paceChanges: paceChanges + 1,
   });
-  setPlayer(({ achievements, newAchievement }) => {
-    const earned = earnAchievements(achievements, girl, paceChanges + 1);
-    return {
-      locationsUnlocked: true,
-      achievements: earned,
-      newAchievement: newAchievement || !isEqual(earned, achievements),
-    };
-  });
+  setPlayer({ locationsUnlocked: true });
+  earnAchievements(getPaceAchievements(girl, paceChanges + 1));
 };
+
+/** Marks the named achievements as earned, and flags them as new if any weren't already. */
+const earnAchievements = (names: AchievementName[]) =>
+  setPlayer(({ achievements, newAchievement }) => ({
+    achievements: addAchievements(achievements, names),
+    newAchievement: newAchievement || names.some((name) => !hasAchievement(achievements, name)),
+  }));
 
 /** Marks new achievements as seen. */
 export const seeAchievements = () => setPlayer({ newAchievement: false });
@@ -164,6 +169,21 @@ export const buyDrink = () => {
   }));
 };
 
+/** Spends a rolled amount of patience on a tension action, which adds its tension income. If the roll is more than her patience left, it empties her patience and fails. Succeeding with a girl who dislikes its stat earns its achievement. Doesn't check if it's already used or allowed. */
+export const doTensionAction = (action: TensionAction) => {
+  const { stats } = usePlayerStore.getState();
+  const { girl, patienceSpent, peakInterest, usedActions, failedActions } =
+    useMeetingStore.getState();
+  const maxPatience = getMaxPatience(stats, girl);
+  const cost = rollActionPatience(action, peakInterest, girl);
+  if (patienceSpent + cost > maxPatience) {
+    setMeeting({ patienceSpent: maxPatience, failedActions: [...failedActions, action.name] });
+    return;
+  }
+  setMeeting({ patienceSpent: patienceSpent + cost, usedActions: [...usedActions, action.name] });
+  if (girl.dislikes?.includes(action.stat)) earnAchievements([action.achievement]);
+};
+
 /** Starts a set with the given plates on the bar. Doesn't check if already lifting. */
 export const startSet = (plates: number[]) =>
   setPlayer({
@@ -186,22 +206,25 @@ export const endMeeting = () => {
 /** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. */
 export const tick = (seconds: number) => {
   setPlayer((state) => {
-    const { achievements, advertising, playerScore, stats } = state;
+    const { achievements, advertising, playerScore, records, stats } = state;
+    const feats = getFeatMultiplier(records);
     const bar = passPlaceTime(
       state.barGirls,
       state.nextGirlIn,
       seconds,
       getArrivalSeconds(advertising),
+      BAR_SEATS,
       "Charm",
-      () => generateGirl(stats, "Bar"),
+      () => generateGirl(stats, feats, "Bar"),
     );
     const gym = passPlaceTime(
       state.gymGirls,
       state.nextGymGirlIn,
       seconds,
-      ARRIVAL_SECONDS,
+      GYM_ARRIVAL_SECONDS,
+      GYM_SEATS,
       "Fitness",
-      () => generateGirl(stats, "Gym"),
+      () => generateGirl(stats, feats, "Gym"),
     );
     return {
       barGirls: bar.girls,
@@ -220,6 +243,7 @@ export const tick = (seconds: number) => {
             state.gymGirls,
             getFitnessRolls(state.liftPlates, state.reps),
             state.stats.Fitness,
+            getFeatMultiplier(state.records),
           ),
         }
       : training;
@@ -234,29 +258,30 @@ export const tick = (seconds: number) => {
         money: served ? money + getTip(stats.Charm) * order.value : money,
         customer: served ? createCustomer(barGirls, achievements) : customer,
         barGirls:
-          served && order.name !== "Beer"
-            ? impressBarGirl(barGirls, girl, stats.Charm)
-            : barGirls,
+          served && order.name !== "Beer" ? impressBarGirl(barGirls, girl, stats.Charm) : barGirls,
       };
     });
   }
 
   const state = useMeetingStore.getState();
-  const { active, girl, producers, paceChanges } = state;
+  const { active, girl, producers, paceChanges, tension, usedActions } = state;
   if (!active) return;
 
-  const { stats, unlockedProducers } = usePlayerStore.getState();
+  const { achievements, stats, unlockedProducers } = usePlayerStore.getState();
   const produced = getProduction(
     producers,
     stats,
     girl,
     paceChanges,
     unlockedProducers,
+    tension,
   ).map((perSecond) => perSecond * seconds);
   const interest = state.interest + produced[0];
   setMeeting({
     interest,
     peakInterest: Math.max(state.peakInterest, interest),
+    tension:
+      tension + getTensionRate(usedActions, stats, girl, achievements, paceChanges) * seconds,
     producers: producers.map(({ amount, bought, ascension }, index) => ({
       amount: amount + (produced[index + 1] ?? 0),
       bought,

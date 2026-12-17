@@ -45,6 +45,12 @@ const getRepCost = (weight: number, strength: number, stamina: number, energy: n
 const getFatiguePerEnergy = (stamina: number) =>
   FATIGUE_PER_ENERGY * (stamina >= STAMINA_MILESTONE ? 1 - MILESTONE_FATIGUE_CUT : 1);
 
+/** Records in kg per +1 to the feat multiplier. */
+const RECORDS_PER_FEAT = 400;
+
+/** Multiplier on fitness impressions from your records: 1 + their sum / `RECORDS_PER_FEAT`. */
+export const getFeatMultiplier = (records: number[]) => 1 + sum(records) / RECORDS_PER_FEAT;
+
 /** Weight of the bar with the given plates on. */
 export const getLiftWeight = (plates: number[]) => BAR_WEIGHT + sum(plates);
 

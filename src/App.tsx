@@ -4,7 +4,7 @@ import { resetGame, seeAchievements } from "./game/actions";
 import { useGameClock } from "./game/useGameClock";
 import { KeyStats } from "./KeyStats";
 import { usePlayerStore } from "./store/playerStore";
-import { World } from "./world/World";
+import { type Place, World } from "./world/World";
 import { You } from "./you/You";
 
 const TABS = ["World", "You", "Achievements"] as const;
@@ -15,6 +15,7 @@ const App = () => {
   const newAchievement = usePlayerStore((state) => state.newAchievement);
   const unlockedTabs = { World: true, You: youUnlocked, Achievements: achievementsUnlocked };
   const [tab, setTab] = useState<(typeof TABS)[number]>("World");
+  const [place, setPlace] = useState<Place>("Bar");
 
   useGameClock();
 
@@ -48,7 +49,7 @@ const App = () => {
           Reset
         </button>
       </nav>
-      {tab === "World" && <World />}
+      {tab === "World" && <World place={place} setPlace={setPlace} />}
       {tab === "You" && <You />}
       {tab === "Achievements" && <Achievements />}
     </div>

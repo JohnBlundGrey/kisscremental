@@ -27,6 +27,7 @@ import { buttonClass } from "../styles";
 import { format, formatPrice } from "./format";
 import { getGirlImage } from "./images";
 import { Producers } from "./Producers";
+import { Tension } from "./Tension";
 
 /** The current meeting: the girl, patience, interest, producers and the meeting's actions. */
 export const Meeting = () => {
@@ -38,6 +39,7 @@ export const Meeting = () => {
     producers,
     paceChanges,
     drinks,
+    tension,
   } = useMeetingStore();
   const { buyMode, hasJob, money, stats, unlockedProducers, youUnlocked } =
     usePlayerStore();
@@ -59,6 +61,7 @@ export const Meeting = () => {
           </h2>
           <p>{girl.hairColor} hair</p>
           <p>Interested in {girl.interests.join(", ")}</p>
+          {girl.dislikes?.length > 0 && <p>Dislikes {girl.dislikes.join(", ")}</p>}
           <p title="Her average impression of your stats. Her interests count twice.">
             Attraction: {getAttraction(stats, girl).toFixed(1)}%
           </p>
@@ -95,10 +98,12 @@ export const Meeting = () => {
             girl,
             paceChanges,
             unlockedProducers,
+            tension,
           ),
         )}
         /s)
       </p>
+      <Tension />
       {paceChanges > 0 && <p>Pace: x{getPace(paceChanges)}</p>}
       {youUnlocked && (
         <p>

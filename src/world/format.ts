@@ -11,9 +11,7 @@ const createFormat = (roundingMode: "floor" | "ceil") => {
   return (value: number) => {
     const rounded = Math[roundingMode](value);
     if (rounded < 1000) return rounded;
-    return rounded < 1e15
-      ? compact.format(rounded)
-      : scientific.format(rounded).toLowerCase();
+    return rounded < 1e15 ? compact.format(rounded) : scientific.format(rounded).toLowerCase();
   };
 };
 

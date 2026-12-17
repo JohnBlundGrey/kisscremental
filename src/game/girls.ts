@@ -41,6 +41,8 @@ type Archetype = {
   spawnChance: Partial<Record<Place, number>>;
   /** How likely each stat is as her interest, relative to unlisted stats at 1. */
   interestWeights: Partial<Record<Stat, number>>;
+  /** Added to her stay at a place, as a share of the base stay. */
+  stayBonus: number;
 };
 
 /** Stat a normal girl at the place has as her interest 75% of the time. */
@@ -48,7 +50,13 @@ const PLACE_FAVORED: Partial<Record<Place, Stat>> = { Gym: "Fitness" };
 
 /** Archetypes other than normal, which is what a girl is when none of these roll. */
 const ARCHETYPES = [
-  { name: "Climber", tier: 1, spawnChance: { Gym: 0.1 }, interestWeights: { Fitness: 4 } },
+  {
+    name: "Climber",
+    tier: 1,
+    spawnChance: { Gym: 0.1 },
+    interestWeights: { Fitness: 4 },
+    stayBonus: 1,
+  },
 ] satisfies Archetype[];
 
 /** Picks an archetype for a girl arriving at the place, or none for a normal girl. */
@@ -62,12 +70,12 @@ const pickInterest = ({ interestWeights }: Archetype) => {
   return STATS.find((_, index) => (roll -= weights[index]) < 0) ?? STATS[0];
 };
 
-/** Rolls how impressed a girl is by a stat, in whole percent. Levels raise it, with less effect the higher they get, and each percent above that is 40% as likely as the one before. */
-const rollImpression = (level: number) =>
-  Math.floor(level ** 0.7 / 3 + Math.log(1 - Math.random()) / Math.log(0.4));
+/** Rolls how impressed a girl is by a stat, in percent with one decimal. Levels raise it, with less effect the higher they get, and each percent above that is 40% as likely as the one before. The result is multiplied by `feats`. */
+const rollImpression = (level: number, feats: number) =>
+  Math.floor((level ** 0.7 / 3 + Math.log(1 - Math.random()) / Math.log(0.4)) * feats * 10) / 10;
 
-/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
-export const generateGirl = (stats: Record<Stat, number>, place: Place) => {
+/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. `fitnessFeats` multiplies her fitness impression. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
+export const generateGirl = (stats: Record<Stat, number>, fitnessFeats: number, place: Place) => {
   const archetype = rollArchetype(place);
   const favored = PLACE_FAVORED[place];
   const interest = archetype
@@ -83,7 +91,9 @@ export const generateGirl = (stats: Record<Stat, number>, place: Place) => {
     archetype: archetype?.name ?? "Normal",
     interests: [interest],
     dislikes: archetype ? [others[random(others.length - 1)]] : [],
-    impressions: mapValues(stats, rollImpression),
+    impressions: mapValues(stats, (level, stat) =>
+      rollImpression(level, stat === "Fitness" ? fitnessFeats : 1),
+    ),
   };
 };
 
@@ -94,11 +104,15 @@ export type Girl = ReturnType<typeof generateGirl>;
 export const getTier = ({ archetype }: Girl) =>
   ARCHETYPES.find(({ name }) => name === archetype)?.tier ?? 0;
 
-/** Rolls her impression of one of your stats again and keeps the higher one. */
-export const impress = (girl: Girl, stat: Stat, level: number) => ({
+/** Her archetype's stay bonus, or 0 for a normal girl. */
+export const getStayBonus = ({ archetype }: Girl) =>
+  ARCHETYPES.find(({ name }) => name === archetype)?.stayBonus ?? 0;
+
+/** Rolls her impression of one of your stats again, multiplied by `feats`, and keeps the higher one. */
+export const impress = (girl: Girl, stat: Stat, level: number, feats: number) => ({
   ...girl,
   impressions: {
     ...girl.impressions,
-    [stat]: Math.max(girl.impressions[stat], rollImpression(level)),
+    [stat]: Math.max(girl.impressions[stat], rollImpression(level, feats)),
   },
 });

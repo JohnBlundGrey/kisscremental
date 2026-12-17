@@ -61,4 +61,7 @@ export const createMeeting = (
   producers: createProducers(stats),
   paceChanges: 0,
   drinks: 0,
+  tension: 0,
+  usedActions: [] as string[],
+  failedActions: [] as string[],
 });

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { hasAchievement } from "../game/achievements";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
@@ -8,11 +7,13 @@ import { Meeting } from "./Meeting";
 
 const PLACES = ["Bar", "Gym"] as const;
 
-/** World tab. Shows the current meeting, or the bar or the gym to find a girl to meet. */
-export const World = () => {
+/** A place in the World tab. */
+export type Place = (typeof PLACES)[number];
+
+/** World tab. Shows the current meeting, or the bar or the gym to find a girl to meet. The selected place is kept by the parent so it survives switching tabs. */
+export const World = ({ place, setPlace }: { place: Place; setPlace: (place: Place) => void }) => {
   const { active } = useMeetingStore();
   const { achievements } = usePlayerStore();
-  const [place, setPlace] = useState<(typeof PLACES)[number]>("Bar");
 
   if (active) return <Meeting />;
 

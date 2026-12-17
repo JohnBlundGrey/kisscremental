@@ -8,9 +8,5 @@ import packageJson from "./package.json" with { type: "json" };
 export default defineConfig({
   /** GitHub Pages serves the app under the repo name, which matches the package name. */
   base: `/${packageJson.name}/`,
-  plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
-    tailwindcss(),
-  ],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
 });

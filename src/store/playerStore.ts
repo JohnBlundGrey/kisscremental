@@ -7,6 +7,7 @@ import {
   addGirl,
   ARRIVAL_SECONDS,
   createCustomer,
+  GYM_ARRIVAL_SECONDS,
 } from "../game/locations";
 import { MAX_ENERGY, RECORD_REPS } from "../game/training";
 
@@ -28,13 +29,13 @@ export const usePlayerStore = create(
       customer: createCustomer([], []),
       /** Seconds left serving the customer. 0 means they're waiting to be served. */
       serveTimeLeft: 0,
-      barGirls: addGirl([], generateGirl(STARTING_STATS, "Bar"), "Charm"),
+      barGirls: addGirl([], generateGirl(STARTING_STATS, 1, "Bar"), "Charm"),
       /** Seconds until the next girl arrives at the bar. */
       nextGirlIn: ARRIVAL_SECONDS,
       /** Girls at the gym. Fills up before the gym is unlocked. */
-      gymGirls: addGirl([], generateGirl(STARTING_STATS, "Gym"), "Fitness"),
+      gymGirls: addGirl([], generateGirl(STARTING_STATS, 1, "Gym"), "Fitness"),
       /** Seconds until the next girl arrives at the gym. */
-      nextGymGirlIn: ARRIVAL_SECONDS,
+      nextGymGirlIn: GYM_ARRIVAL_SECONDS,
       strength: 0,
       /** Exp toward the next strength level. */
       strengthExp: 0,

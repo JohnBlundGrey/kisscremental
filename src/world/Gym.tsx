@@ -2,7 +2,7 @@ import { hasAchievement } from "../game/achievements";
 import { approachGirl } from "../game/actions";
 import { RECORD_REPS } from "../game/training";
 import { usePlayerStore } from "../store/playerStore";
-import { getGirlImage } from "./images";
+import { getGymImage } from "./images";
 import { Training } from "./Training";
 
 /** Placeholder gym view until it has a background: the player score, the girls at the gym as round image buttons, training and records in the top right. Clicking a girl approaches her. */
@@ -35,7 +35,7 @@ export const Gym = () => {
             }
             onClick={() => approachGirl("Gym", index)}
           >
-            <img className="size-full object-cover object-top" src={getGirlImage(girl, 0)} alt="" />
+            <img className="size-full object-cover object-top" src={getGymImage(girl)} alt="" />
           </button>
         ))}
       </div>

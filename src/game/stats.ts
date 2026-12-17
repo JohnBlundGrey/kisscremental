@@ -54,9 +54,9 @@ export const getStatMultiplier = (stat: Stat, level: number, girl: Girl) =>
     (girl.interests.includes(stat) ? 1 + girl.impressions[stat] / 100 : 1) *
     (stat === "Fitness" && girl.dislikes?.includes(stat) ? DISLIKED_FITNESS_BOOST : 1);
 
-/** The girl's average impression of your stats, in percent. Her interests count twice. */
+/** The girl's average impression of your stats, in percent. Her interests count twice and her dislikes count as 0. */
 export const getAttraction = (stats: Record<Stat, number>, girl: Girl) =>
-  ((sum(Object.values(girl.impressions)) +
+  ((sumBy(STATS, (stat) => (girl.dislikes?.includes(stat) ? 0 : girl.impressions[stat])) +
     sumBy(girl.interests, (stat) => girl.impressions[stat])) /
     (STATS.length + girl.interests.length)) *
   (stats.Fitness >= STAT_MILESTONES.Fitness.attraction.level ? 1.1 : 1);

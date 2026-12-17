@@ -1,7 +1,8 @@
 import { range, sumBy } from "lodash-es";
-import type { Girl, Stat } from "./girls";
+import { type Girl, getTier, type Stat } from "./girls";
 import { getPace } from "./pace";
 import { getStatMultiplier, STAT_MILESTONES } from "./stats";
+import { getTensionBoost } from "./tension";
 
 /** All producers, in order. Each makes the one before it. The first makes interest. `unlockCost` is the interest needed to permanently unlock it. */
 export const PRODUCERS = [
@@ -96,12 +97,20 @@ export const getAscensionCost = (index: number, ascension: number) =>
 
 /** Patience multiplier for ascending the producer of a stat she dislikes. */
 const DISLIKED_ASCENSION_PATIENCE = 2;
+/** Patience added on top for ascending the producer of a stat she dislikes. */
+const DISLIKED_ASCENSION_EXTRA = 50;
+/** Patience added to every ascension when she dislikes fitness. */
+const DISLIKED_FITNESS_ASCENSION_EXTRA = 10;
 
-/** Patience needed for a producer's next ascension. Each one costs twice as much as the last, and `DISLIKED_ASCENSION_PATIENCE` times more if she dislikes its stat. Old saves have girls without dislikes. */
+/** Patience needed for a producer's next ascension. Each one costs twice as much as the last. If she dislikes its stat, it's `DISLIKED_ASCENSION_PATIENCE` times more plus `DISLIKED_ASCENSION_EXTRA`. If she dislikes fitness, every ascension costs `DISLIKED_FITNESS_ASCENSION_EXTRA` more. Old saves have girls without dislikes. */
 export const getAscensionPatience = (index: number, ascension: number, girl: Girl) => {
   const stat = PRODUCER_STATS.at(index);
+  const base = 5 * 2 ** ascension;
+  const fitnessExtra = girl.dislikes?.includes("Fitness") ? DISLIKED_FITNESS_ASCENSION_EXTRA : 0;
   return (
-    5 * 2 ** ascension * (stat && girl.dislikes?.includes(stat) ? DISLIKED_ASCENSION_PATIENCE : 1)
+    (stat && girl.dislikes?.includes(stat)
+      ? base * DISLIKED_ASCENSION_PATIENCE + DISLIKED_ASCENSION_EXTRA
+      : base) + fitnessExtra
   );
 };
 
@@ -151,17 +160,25 @@ const getRate = (
   );
 };
 
-/** Total output per second of each producer, in the same order as `PRODUCERS`. Producers that aren't visible give 0. */
+/** Output multiplier of every producer per tier. */
+const TIER_PRODUCTION = 0.05;
+
+/** Total output per second of each producer, in the same order as `PRODUCERS`. Producers that aren't visible give 0. Every producer is multiplied by `TIER_PRODUCTION` per tier and by her tension boost. */
 export const getProduction = (
   producers: Producers,
   stats: Record<Stat, number>,
   girl: Girl,
   paceChanges: number,
   unlockedProducers: number,
+  tension: number,
 ) =>
   producers.map(({ amount, ascension }, index) =>
     index < getVisibleCount(producers, unlockedProducers)
-      ? amount * getRate(index, ascension, stats, girl) * getPace(paceChanges)
+      ? amount *
+        getRate(index, ascension, stats, girl) *
+        getPace(paceChanges) *
+        TIER_PRODUCTION ** getTier(girl) *
+        getTensionBoost(tension)
       : 0,
   );
 
@@ -172,4 +189,5 @@ export const getInterestRate = (
   girl: Girl,
   paceChanges: number,
   unlockedProducers: number,
-) => getProduction(producers, stats, girl, paceChanges, unlockedProducers)[0];
+  tension: number,
+) => getProduction(producers, stats, girl, paceChanges, unlockedProducers, tension)[0];
