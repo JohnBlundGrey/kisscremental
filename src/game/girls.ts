@@ -31,7 +31,11 @@ export const STATS = ["Fitness", "Charm", "Creativity", "Intelligence"] as const
 /** Name of a stat. */
 export type Stat = (typeof STATS)[number];
 
-type Place = "Bar" | "Gym";
+/** Places where girls can be met. */
+export const PLACES = ["Bar", "Gym"] as const;
+
+/** A place where girls can be met. */
+export type Place = (typeof PLACES)[number];
 
 type Archetype = {
   name: string;
@@ -94,8 +98,17 @@ export const generateGirl = (stats: Record<Stat, number>, fitnessFeats: number, 
     impressions: mapValues(stats, (level, stat) =>
       rollImpression(level, stat === "Fitness" ? fitnessFeats : 1),
     ),
+    /** Images of her you've unlocked. */
+    images: [] as UnlockableImage[],
   };
 };
+
+/** Images of a girl that can be unlocked. */
+export type UnlockableImage = "profile";
+
+/** Whether two girls are the same person, even if her impressions have changed. */
+export const isSameGirl = (a: Girl, b: Girl) =>
+  a.name === b.name && a.age === b.age && a.hairColor === b.hairColor && a.archetype === b.archetype;
 
 /** A generated girl. */
 export type Girl = ReturnType<typeof generateGirl>;

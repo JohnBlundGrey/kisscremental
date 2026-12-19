@@ -1,10 +1,10 @@
 import { isEqual } from "lodash-es";
-import { hasAchievement } from "../game/achievements";
 import { approachGirl } from "../game/actions";
+import { getPlaceTitle } from "../game/locations";
 import barImage from "../images/bar/bar.jpeg";
 import customerImage from "../images/bar/customer.jpeg";
 import { usePlayerStore } from "../store/playerStore";
-import { getGirlImage } from "./images";
+import { getPlaceImage } from "./images";
 import { Mixing } from "./Mixing";
 
 /** Where each girl sits on the background, in percent. */
@@ -16,7 +16,7 @@ const SEATS = [
 
 /** The player score and the girls at the bar as round image buttons on the full-width bar background. Clicking one approaches her. With the job, also shows the customer at the counter and the mixing area. A girl who orders leaves her seat while at the counter. */
 export const Bar = () => {
-  const { achievements, barGirls, customer, hasJob, playerScore } = usePlayerStore();
+  const { achievements, barGirls, customer, hasJob, playerScores: { Bar: playerScore }, savedGirls } = usePlayerStore();
 
   return (
     <div className="relative w-full">
@@ -37,16 +37,12 @@ export const Bar = () => {
             left: `${SEATS[seat].left}%`,
             top: `${SEATS[seat].top}%`,
           }}
-          title={
-            hasAchievement(achievements, "Reading the Room")
-              ? `Interested in ${girl.interests.join(", ")}`
-              : undefined
-          }
+          title={getPlaceTitle(girl, savedGirls, achievements)}
           onClick={() => approachGirl("Bar", index)}
         >
           <img
             className="size-full object-cover object-top"
-            src={getGirlImage(girl, 0)}
+            src={getPlaceImage(girl, "Bar")}
             alt=""
           />
         </button>
@@ -55,7 +51,7 @@ export const Bar = () => {
         <>
           <img
             className="absolute top-[62%] left-1/2 aspect-square w-[12%] -translate-1/2 rounded-full border border-(--border) object-cover object-top"
-            src={customer.girl ? getGirlImage(customer.girl, 0) : customerImage}
+            src={customer.girl ? getPlaceImage(customer.girl, "Bar") : customerImage}
             alt=""
           />
           <Mixing />

@@ -1,14 +1,10 @@
 import { hasAchievement } from "../game/achievements";
+import { type Place, PLACES } from "../game/girls";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { Bar } from "./Bar";
 import { Gym } from "./Gym";
 import { Meeting } from "./Meeting";
-
-const PLACES = ["Bar", "Gym"] as const;
-
-/** A place in the World tab. */
-export type Place = (typeof PLACES)[number];
 
 /** World tab. Shows the current meeting, or the bar or the gym to find a girl to meet. The selected place is kept by the parent so it survives switching tabs. */
 export const World = ({ place, setPlace }: { place: Place; setPlace: (place: Place) => void }) => {

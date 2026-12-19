@@ -2,7 +2,7 @@ import { mergeWith } from "lodash-es";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { ACHIEVEMENTS } from "../game/achievements";
-import { generateGirl } from "../game/girls";
+import { generateGirl, type Girl } from "../game/girls";
 import {
   addGirl,
   ARRIVAL_SECONDS,
@@ -10,7 +10,6 @@ import {
   GYM_ARRIVAL_SECONDS,
 } from "../game/locations";
 import { MAX_ENERGY, RECORD_REPS } from "../game/training";
-
 const STARTING_STATS = { Fitness: 0, Charm: 0, Creativity: 0, Intelligence: 0 };
 
 /** Reads the progress kept between meetings, which is saved in the browser. Use the actions in `game/actions.ts` to change it. */
@@ -54,7 +53,10 @@ export const usePlayerStore = create(
       nextRepIn: 0,
       /** Heaviest weight lifted for each of `RECORD_REPS`, in the same order. */
       records: RECORD_REPS.map(() => 0),
-      playerScore: 0,
+      /** Girls whose number you got, in the order you got them. */
+      savedGirls: [] as Girl[],
+      /** Player score at each place. */
+      playerScores: { Bar: 0, Gym: 0 },
       unlockedProducers: 3,
       unlockedStats: 2,
       determination: 0,

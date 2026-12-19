@@ -25,15 +25,15 @@ export const PRODUCERS = [
     name: "Secrets",
     unlockCost: 100_000_000_000,
     baseCost: 10_000_000_000,
-    costGrowth: 1.3,
+    costGrowth: 1.35,
     rate: 0.1,
   },
   {
     name: "Dreams",
     unlockCost: 1_000_000_000_000_000,
     baseCost: 100_000_000_000_000,
-    costGrowth: 1.5,
-    rate: 0.1,
+    costGrowth: 1.6,
+    rate: 0.25,
   },
 ];
 
@@ -80,11 +80,11 @@ export const getVisibleCount = (
   unlockedProducers: number,
 ) => Math.min(unlockedProducers, getRevealedCount(producers));
 
-/** Price of a producer's next purchase. Jumps x2 every 10 bought and x10 every 100. */
+/** Price of a producer's next purchase. Jumps x3 every 10 bought and x10 every 100. */
 const getCost = (index: number, bought: number) =>
   PRODUCERS[index].baseCost *
   PRODUCERS[index].costGrowth ** bought *
-  2 ** Math.floor(bought / 10) *
+  3 ** Math.floor(bought / 10) *
   10 ** Math.floor(bought / 100);
 
 /** Total price of a producer's next purchases. */

@@ -1,7 +1,7 @@
-import { difference, isEqual, range, sample } from "lodash-es";
+import { compact, difference, isEqual, range, sample } from "lodash-es";
 import { hasAchievement } from "./achievements";
 import { pickOrder } from "./drinks";
-import { getStayBonus, type Girl, impress, type Stat } from "./girls";
+import { getStayBonus, type Girl, impress, isSameGirl, type Stat } from "./girls";
 
 /** Most girls the bar can have at once. */
 export const BAR_SEATS = 3;
@@ -41,6 +41,27 @@ export const addGirl = (girls: SeatedGirl[], girl: Girl, placeStat: Stat) => {
   );
   return [...girls, { girl, seat, leaveIn: getStaySeconds(girl, placeStat) }];
 };
+
+/** Chance that a saved girl with the same hair color and archetype arrives instead of a new girl. */
+const SAVED_GIRL_CHANCE = 0.5;
+
+/** The girl who arrives at a place: the generated one, or by `SAVED_GIRL_CHANCE` a saved girl with her hair color and archetype who isn't among `present`. */
+export const pickArrival = (girl: Girl, savedGirls: Girl[], present: Girl[]) => {
+  const matches = savedGirls.filter(
+    (saved) =>
+      saved.hairColor === girl.hairColor &&
+      saved.archetype === girl.archetype &&
+      !present.some((other) => isSameGirl(other, saved)),
+  );
+  return (Math.random() < SAVED_GIRL_CHANCE && sample(matches)) || girl;
+};
+
+/** Hover text for a girl at a place: her name if you've saved her, and her interests with Reading the Room. Undefined if neither. */
+export const getPlaceTitle = (girl: Girl, savedGirls: Girl[], achievements: boolean[]) =>
+  compact([
+    savedGirls.some((saved) => isSameGirl(saved, girl)) && girl.name,
+    hasAchievement(achievements, "Reading the Room") && `Interested in ${girl.interests.join(", ")}`,
+  ]).join("\n") || undefined;
 
 /** Advances a place's girls by the given time. Girls whose stay is up leave, and a new one from `generate` arrives when the timer runs out. The timer pauses while all `seats` are taken. */
 export const passPlaceTime = (

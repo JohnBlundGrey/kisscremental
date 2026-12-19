@@ -59,13 +59,15 @@ New Year 2027. No prestige until the first loop is finished.
 - **Patience cost:** a base cost that falls by a factor per power of ten of peak
   interest, times a random roll (1–2) when used. A roll above her remaining patience
   empties it and fails; a drink allows a retry. Preferences start hidden.
-- **Action stats:** each action has a stat (pick-up line creativity, hug charm, kiss
-  fitness). Her dislike of it raises the base cost, her liking it raises tension income
+- **Action stats:** each action has a stat (pick-up line creativity, hug charm, number
+  charm, kiss fitness). Not every action has a dislike achievement. Her dislike of it raises the base cost, her liking it raises tension income
   per level of the stat.
 - **Texts:** each action has a success, a liked and a fail text.
 - **Built:** pick-up line (affordable around a few tens of millions after spending on
   the first three producers, 0.1/s) and hug (affordable after change of pace, needs 5K
-  tension, 50/s). Hug numbers are untested.
+  tension, 50/s) and her number (needs 50M tension, 500/s, costs 50–100 late). The
+  cost's floor is its base to the power of 0.2, so later actions stay expensive. Hug and
+  number values are untested, and the number doesn't save her yet.
 - **Tension** trickles in from actions done, faster for bolder ones and x2 per change of
   pace like producers, which gives tier 0 its edge for tension. It boosts all
   producers and never resets or gets spent within a meeting. Bolder actions require

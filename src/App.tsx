@@ -3,8 +3,10 @@ import { Achievements } from "./achievements/Achievements";
 import { resetGame, seeAchievements } from "./game/actions";
 import { useGameClock } from "./game/useGameClock";
 import { KeyStats } from "./KeyStats";
+import { Phone } from "./Phone";
 import { usePlayerStore } from "./store/playerStore";
-import { type Place, World } from "./world/World";
+import type { Place } from "./game/girls";
+import { World } from "./world/World";
 import { You } from "./you/You";
 
 const TABS = ["World", "You", "Achievements"] as const;
@@ -21,7 +23,7 @@ const App = () => {
 
   return (
     <div className="flex min-h-screen">
-      <nav className="flex flex-col gap-2 border-r border-(--border) p-6">
+      <nav className="flex w-64 shrink-0 flex-col gap-2 border-r border-(--border) p-6">
         {TABS.filter((name) => unlockedTabs[name]).map((name) => (
           <button
             key={name}
@@ -38,6 +40,7 @@ const App = () => {
           </button>
         ))}
         <KeyStats />
+        <Phone />
         <button
           className="mt-auto cursor-pointer px-3 py-1 text-left"
           onClick={() => {
