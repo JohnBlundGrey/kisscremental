@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { generateGirl } from "../game/girls";
+import { generateGirl, getGirl } from "../game/girls";
 import { createMeeting } from "../game/meeting";
 import { usePlayerStore } from "./playerStore";
 
@@ -9,7 +9,9 @@ export const useMeetingStore = create(
   persist(
     () => ({
       ...createMeeting(
-        generateGirl(usePlayerStore.getInitialState().stats, 1, "Bar"),
+        { girl: generateGirl(usePlayerStore.getInitialState().stats, 1, "Bar") },
+        "Bar",
+        {},
         usePlayerStore.getInitialState().stats,
         0,
       ),
@@ -20,7 +22,15 @@ export const useMeetingStore = create(
     {
       name: "kiss-incremental-meeting",
       /** Raise the version to wipe old saves when they no longer fit the state. */
-      version: 0,
+      version: 1,
     },
   ),
 );
+
+/** The girl in the current meeting. */
+export const useMeetingGirl = () => {
+  const girl = useMeetingStore((state) => state.girl);
+  const girlId = useMeetingStore((state) => state.girlId);
+  const savedGirls = usePlayerStore((state) => state.savedGirls);
+  return getGirl({ girl, girlId }, savedGirls);
+};

@@ -9,7 +9,7 @@ const IMAGES = import.meta.glob<string>("../images/*/*/*.jpeg", {
 /** Pace changes needed to reach each meeting image. */
 const STAGE_PACE_CHANGES = [0, 1, 3];
 
-const getFolder = ({ archetype = "Normal", hairColor }: Girl) =>
+const getFolder = ({ archetype, hairColor }: Girl) =>
   `../images/${archetype.toLowerCase()}/${hairColor.toLowerCase()}`;
 
 /** Image of a girl after the given number of pace changes. Falls back to earlier stages if an image is missing. */
@@ -28,9 +28,9 @@ export const getProfileImage = (girl: Girl) =>
 const getGymImage = (girl: Girl) =>
   IMAGES[`${getFolder(girl)}/gym0.jpeg`] ?? getGirlImage(girl, 0);
 
-/** Her image at a place: her profile image if you've unlocked it, otherwise her gym image at the gym or her first meeting image. Old saves have girls without images. */
+/** Her image at a place: her profile image if you've unlocked it, otherwise her gym image at the gym or her first meeting image. */
 export const getPlaceImage = (girl: Girl, place: Place) =>
-  girl.images?.includes("profile")
+  girl.images.profile
     ? getProfileImage(girl)
     : place === "Gym"
       ? getGymImage(girl)

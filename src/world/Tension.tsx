@@ -7,15 +7,15 @@ import {
   MAX_COST_ROLL,
   TENSION_ACTIONS,
 } from "../game/tension";
-import { useMeetingStore } from "../store/meetingStore";
+import { useMeetingGirl, useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
 import { format } from "./format";
 
 /** The meeting's tension: her reaction to each action done or failed, the tension boost, and a button for each action left. Shows nothing for girls without tension. */
 export const Tension = () => {
-  const { girl, peakInterest, patienceSpent, tension, usedActions, failedActions } =
-    useMeetingStore();
+  const girl = useMeetingGirl();
+  const { peakInterest, patienceSpent, tension, usedActions, failedActions } = useMeetingStore();
   const { achievements, stats } = usePlayerStore();
 
   if (!hasTension(girl, achievements)) return null;

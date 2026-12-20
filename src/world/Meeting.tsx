@@ -20,8 +20,9 @@ import {
   getVisibleCount,
   PRODUCERS,
 } from "../game/producers";
-import { getAttraction } from "../game/stats";
-import { useMeetingStore } from "../store/meetingStore";
+import { STATS } from "../game/girls";
+import { getAttraction, getLevelCost } from "../game/stats";
+import { useMeetingGirl, useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
 import { format, formatPrice } from "./format";
@@ -29,10 +30,10 @@ import { getGirlImage } from "./images";
 import { Producers } from "./Producers";
 import { Tension } from "./Tension";
 
-/** The current meeting: the girl, patience, interest, producers and the meeting's actions. */
+/** The current meeting: the girl, patience, interest, producers and the meeting's actions. The end button's border glows green once the meeting pays enough determination for a level. */
 export const Meeting = () => {
+  const girl = useMeetingGirl();
   const {
-    girl,
     interest,
     peakInterest,
     patienceSpent,
@@ -41,10 +42,13 @@ export const Meeting = () => {
     drinks,
     tension,
   } = useMeetingStore();
-  const { buyMode, hasJob, money, stats, unlockedProducers, youUnlocked } =
+  const { buyMode, hasJob, money, stats, strength, unlockedProducers, unlockedStats, youUnlocked } =
     usePlayerStore();
   const maxPatience = getMaxPatience(stats, girl);
   const determination = getDetermination(peakInterest, girl);
+  const canLevelUp = STATS.slice(0, unlockedStats).some(
+    (stat) => determination >= getLevelCost(stats, stat, hasJob, strength),
+  );
   const nextProducer = PRODUCERS.at(unlockedProducers);
 
   return (
@@ -61,7 +65,7 @@ export const Meeting = () => {
           </h2>
           <p>{girl.hairColor} hair</p>
           <p>Interested in {girl.interests.join(", ")}</p>
-          {girl.dislikes?.length > 0 && <p>Dislikes {girl.dislikes.join(", ")}</p>}
+          {girl.dislikes.length > 0 && <p>Dislikes {girl.dislikes.join(", ")}</p>}
           <p title="Her average impression of your stats. Her interests count twice.">
             Attraction: {getAttraction(stats, girl).toFixed(1)}%
           </p>
@@ -145,7 +149,10 @@ export const Meeting = () => {
           ))}
         </select>
       </label>
-      <button className={buttonClass} onClick={endMeeting}>
+      <button
+        className={`${buttonClass} ${canLevelUp ? "border-green-500! shadow-[0_0_6px] shadow-green-500/60" : ""}`}
+        onClick={endMeeting}
+      >
         End meeting
       </button>
     </main>

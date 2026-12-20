@@ -1,4 +1,5 @@
 import { approachGirl } from "../game/actions";
+import { getGirl } from "../game/girls";
 import { getPlaceTitle } from "../game/locations";
 import { RECORD_REPS } from "../game/training";
 import { usePlayerStore } from "../store/playerStore";
@@ -7,7 +8,7 @@ import { Training } from "./Training";
 
 /** Placeholder gym view until it has a background: the player score, the girls at the gym as round image buttons, training and records in the top right. Clicking a girl approaches her. */
 export const Gym = () => {
-  const { achievements, gymGirls, playerScores: { Gym: playerScore }, records, savedGirls } = usePlayerStore();
+  const { achievements, placeGirls: { Gym: gymGirls }, playerScores: { Gym: playerScore }, records, savedGirls } = usePlayerStore();
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 pt-16">
@@ -24,14 +25,18 @@ export const Gym = () => {
         <progress className="block w-full accent-(--accent)" max={100} value={playerScore} />
       </label>
       <div className="flex gap-6">
-        {gymGirls.map(({ girl, seat }, index) => (
+        {gymGirls.map((gymGirl, index) => (
           <button
-            key={seat}
+            key={gymGirl.seat}
             className="size-24 cursor-pointer overflow-hidden rounded-full border border-(--border)"
-            title={getPlaceTitle(girl, savedGirls, achievements)}
+            title={getPlaceTitle(gymGirl, savedGirls, achievements)}
             onClick={() => approachGirl("Gym", index)}
           >
-            <img className="size-full object-cover object-top" src={getPlaceImage(girl, "Gym")} alt="" />
+            <img
+              className="size-full object-cover object-top"
+              src={getPlaceImage(getGirl(gymGirl, savedGirls), "Gym")}
+              alt=""
+            />
           </button>
         ))}
       </div>
