@@ -1,4 +1,4 @@
-import { type Girl, getTier, type Stat } from "./girls";
+import { getGirl, type Girl, type GirlSlot, getTier, type Place, type Stat } from "./girls";
 import { createProducers } from "./producers";
 import { getAttraction, STAT_MILESTONES } from "./stats";
 
@@ -47,17 +47,23 @@ export const getNextDeterminationGoal = (peakInterest: number, girl: Girl) =>
   DETERMINATION_DIVISOR *
   10 ** ((getDetermination(peakInterest, girl) + 1) / getDeterminationRate(girl));
 
-/** Creates the starting state for a meeting with a girl. The player score in percent is taken from her patience. */
+/** Creates the starting state for a meeting with the girl in a slot, at a place. The player score in percent is taken from her patience. */
 export const createMeeting = (
-  girl: Girl,
+  { girl, girlId }: GirlSlot,
+  place: Place,
+  savedGirls: Record<string, Girl>,
   stats: Record<Stat, number>,
   playerScore: number,
 ) => ({
   active: true,
   girl,
+  girlId,
+  place,
   interest: STARTING_INTEREST,
   peakInterest: STARTING_INTEREST,
-  patienceSpent: Math.round((getMaxPatience(stats, girl) * playerScore) / 100),
+  patienceSpent: Math.round(
+    (getMaxPatience(stats, getGirl({ girl, girlId }, savedGirls)) * playerScore) / 100,
+  ),
   producers: createProducers(stats),
   paceChanges: 0,
   drinks: 0,

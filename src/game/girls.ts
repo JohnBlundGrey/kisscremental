@@ -99,19 +99,38 @@ export const generateGirl = (stats: Record<Stat, number>, fitnessFeats: number, 
       rollImpression(level, stat === "Fitness" ? fitnessFeats : 1),
     ),
     /** Images of her you've unlocked. */
-    images: [] as UnlockableImage[],
+    images: {} as Partial<Record<UnlockableImage, boolean>>,
   };
 };
 
 /** Images of a girl that can be unlocked. */
 export type UnlockableImage = "profile";
 
-/** Whether two girls are the same person, even if her impressions have changed. */
-export const isSameGirl = (a: Girl, b: Girl) =>
-  a.name === b.name && a.age === b.age && a.hairColor === b.hairColor && a.archetype === b.archetype;
-
 /** A generated girl. */
 export type Girl = ReturnType<typeof generateGirl>;
+
+/** Where a girl is kept, such as a seat or the meeting: a stranger in `girl`, or a saved girl by `girlId`. */
+export type GirlSlot = { girl?: Girl; girlId?: string };
+
+/** The girl in a slot: the stranger, or the saved girl with her id. Expects one of them to be set. */
+export const getGirl = ({ girl, girlId }: GirlSlot, savedGirls: Record<string, Girl>) =>
+  girlId === undefined ? girl! : savedGirls[girlId];
+
+/** Applies `update` to the girl in each slot: strangers change in their slot, saved girls in `savedGirls`. */
+export const updateGirls = <T extends GirlSlot>(
+  slots: T[],
+  savedGirls: Record<string, Girl>,
+  update: (girl: Girl, slot: T) => Girl,
+) => {
+  const saved = { ...savedGirls };
+  const updated = slots.map((slot) => {
+    const girl = update(getGirl(slot, saved), slot);
+    if (slot.girlId === undefined) return { ...slot, girl };
+    saved[slot.girlId] = girl;
+    return slot;
+  });
+  return { slots: updated, savedGirls: saved };
+};
 
 /** Her archetype's tier, or 0 for a normal girl. */
 export const getTier = ({ archetype }: Girl) =>

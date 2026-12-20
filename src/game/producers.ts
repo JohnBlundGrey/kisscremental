@@ -102,13 +102,13 @@ const DISLIKED_ASCENSION_EXTRA = 50;
 /** Patience added to every ascension when she dislikes fitness. */
 const DISLIKED_FITNESS_ASCENSION_EXTRA = 10;
 
-/** Patience needed for a producer's next ascension. Each one costs twice as much as the last. If she dislikes its stat, it's `DISLIKED_ASCENSION_PATIENCE` times more plus `DISLIKED_ASCENSION_EXTRA`. If she dislikes fitness, every ascension costs `DISLIKED_FITNESS_ASCENSION_EXTRA` more. Old saves have girls without dislikes. */
+/** Patience needed for a producer's next ascension. Each one costs twice as much as the last. If she dislikes its stat, it's `DISLIKED_ASCENSION_PATIENCE` times more plus `DISLIKED_ASCENSION_EXTRA`. If she dislikes fitness, every ascension costs `DISLIKED_FITNESS_ASCENSION_EXTRA` more. */
 export const getAscensionPatience = (index: number, ascension: number, girl: Girl) => {
   const stat = PRODUCER_STATS.at(index);
   const base = 5 * 2 ** ascension;
-  const fitnessExtra = girl.dislikes?.includes("Fitness") ? DISLIKED_FITNESS_ASCENSION_EXTRA : 0;
+  const fitnessExtra = girl.dislikes.includes("Fitness") ? DISLIKED_FITNESS_ASCENSION_EXTRA : 0;
   return (
-    (stat && girl.dislikes?.includes(stat)
+    (stat && girl.dislikes.includes(stat)
       ? base * DISLIKED_ASCENSION_PATIENCE + DISLIKED_ASCENSION_EXTRA
       : base) + fitnessExtra
   );

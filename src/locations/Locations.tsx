@@ -31,7 +31,7 @@ export const Locations = () => {
             onClick={buyAdvertising}
           >
             Advertising {advertising}: girls arrive every{" "}
-            {Math.round(getArrivalSeconds(advertising))}s (
+            {Math.round(getArrivalSeconds("Bar", advertising))}s (
             {stats.Charm < ADVERTISING_CHARM
               ? `${ADVERTISING_CHARM} charm`
               : `$${getAdvertisingPrice(advertising)}`}

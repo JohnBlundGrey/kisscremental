@@ -9,8 +9,8 @@ const Contacts = ({
   contact,
   setContact,
 }: {
-  contact?: number;
-  setContact: (contact: number) => void;
+  contact?: string;
+  setContact: (contact: string) => void;
 }) => {
   const savedGirls = usePlayerStore((state) => state.savedGirls);
   const girl = contact === undefined ? undefined : savedGirls[contact];
@@ -32,7 +32,7 @@ const Contacts = ({
               <p className="font-bold">{girl.name}</p>
               <p>{girl.age}</p>
               <p className="mt-1 text-xs">Likes {girl.interests.join(", ")}</p>
-              {girl.dislikes?.length > 0 && (
+              {girl.dislikes.length > 0 && (
                 <p className="text-xs">Dislikes {girl.dislikes.join(", ")}</p>
               )}
             </div>
@@ -40,11 +40,11 @@ const Contacts = ({
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto bg-white">
-          {savedGirls.map((girl, index) => (
+          {Object.entries(savedGirls).map(([id, girl]) => (
             <button
-              key={index}
+              key={id}
               className="flex w-full cursor-pointer items-center gap-2 border-b border-neutral-300 px-2 py-1.5"
-              onClick={() => setContact(index)}
+              onClick={() => setContact(id)}
             >
               <img
                 className="size-8 rounded object-cover object-top"
@@ -62,9 +62,9 @@ const Contacts = ({
 
 /** The player's phone for the left column, styled as an old smartphone: a home screen with apps. The home button goes back to it, and the back arrow goes up one screen. Hidden until the first saved girl. */
 export const Phone = () => {
-  const hasContacts = usePlayerStore((state) => state.savedGirls.length > 0);
+  const hasContacts = usePlayerStore((state) => Object.keys(state.savedGirls).length > 0);
   const [app, setApp] = useState<(typeof APPS)[number]>();
-  const [contact, setContact] = useState<number>();
+  const [contact, setContact] = useState<string>();
 
   if (!hasContacts) return null;
 

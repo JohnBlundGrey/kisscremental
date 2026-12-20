@@ -1,20 +1,17 @@
-import { mapValues } from "lodash-es";
+import { compact, mapValues } from "lodash-es";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { type AchievementName, addAchievements, hasAchievement } from "./achievements";
 import { getPaceAchievements } from "./pace";
 import { isRightMix } from "./drinks";
-import { generateGirl, type Girl, isSameGirl, type Place, type Stat } from "./girls";
+import { generateGirl, getGirl, type Girl, type Place, PLACES, type Stat } from "./girls";
 import {
-  BAR_SEATS,
   createCustomer,
   getAdvertisingPrice,
   getArrivalSeconds,
   getNextPlayerScore,
   getTip,
   getPlayerScoreDecay,
-  GYM_ARRIVAL_SECONDS,
-  GYM_SEATS,
   impressBarGirl,
   impressGymGirls,
   passPlaceTime,
@@ -52,19 +49,21 @@ export const resetGame = () => {
   setMeeting(useMeetingStore.getInitialState());
 };
 
+/** The girl in the current meeting. */
+const getMeetingGirl = () =>
+  getGirl(useMeetingStore.getState(), usePlayerStore.getState().savedGirls);
+
 /** Approaches a girl at the bar or the gym, who leaves, and starts a meeting with her, replacing the current one. With a saved girl, you already have her number. Raises that place's player score. Unspent determination is lost. */
 export const approachGirl = (place: Place, index: number) => {
-  const { barGirls, gymGirls, playerScores, savedGirls, stats } = usePlayerStore.getState();
-  const { girl } = (place === "Bar" ? barGirls : gymGirls)[index];
+  const { placeGirls, playerScores, savedGirls, stats } = usePlayerStore.getState();
+  const slot = placeGirls[place][index];
   setMeeting({
-    ...createMeeting(girl, stats, playerScores[place]),
-    usedActions: savedGirls.some((saved) => isSameGirl(saved, girl)) ? ["Ask for her number"] : [],
+    ...createMeeting(slot, place, savedGirls, stats, playerScores[place]),
+    usedActions: slot.girlId === undefined ? [] : ["Ask for her number"],
   });
   setPlayer({
     determination: 0,
-    ...(place === "Bar"
-      ? { barGirls: barGirls.toSpliced(index, 1) }
-      : { gymGirls: gymGirls.toSpliced(index, 1) }),
+    placeGirls: { ...placeGirls, [place]: placeGirls[place].toSpliced(index, 1) },
     playerScores: { ...playerScores, [place]: getNextPlayerScore(playerScores[place]) },
   });
 };
@@ -99,11 +98,11 @@ export const buy = (index: number, count: number) =>
 
 /** Spends interest and patience to ascend a producer. Doesn't check if it's unlocked or affordable. */
 export const ascend = (index: number) =>
-  setMeeting(({ girl, interest, patienceSpent, producers }) => {
+  setMeeting(({ interest, patienceSpent, producers }) => {
     const { amount, bought, ascension } = producers[index];
     return {
       interest: interest - getAscensionCost(index, ascension),
-      patienceSpent: patienceSpent + getAscensionPatience(index, ascension, girl),
+      patienceSpent: patienceSpent + getAscensionPatience(index, ascension, getMeetingGirl()),
       producers: producers.with(index, {
         amount,
         bought,
@@ -123,8 +122,9 @@ export const unlockProducer = () => {
 
 /** Resets interest and producers to speed up every producer for the rest of the meeting, and gives back patience from the creativity milestone. Unlocks the Locations tab and any achievements reached. Doesn't check if enough have been bought. */
 export const changePace = () => {
-  const { girl, paceChanges, patienceSpent } = useMeetingStore.getState();
+  const { paceChanges, patienceSpent } = useMeetingStore.getState();
   const { stats } = usePlayerStore.getState();
+  const girl = getMeetingGirl();
   setMeeting({
     interest: STARTING_INTEREST,
     patienceSpent: Math.max(0, patienceSpent - getPacePatience(stats, girl)),
@@ -157,10 +157,10 @@ export const buyAdvertising = () =>
 
 /** Starts serving the customer at the counter if the ingredients make their order. They pay when it's done. A wrong mix sends them away unpaid. Doesn't check if already serving. */
 export const serve = (ingredients: string[]) =>
-  setPlayer(({ achievements, barGirls, customer }) =>
+  setPlayer(({ achievements, placeGirls, customer }) =>
     isRightMix(customer.order, ingredients)
       ? { serveTimeLeft: SERVE_SECONDS }
-      : { customer: createCustomer(barGirls, achievements) },
+      : { customer: createCustomer(placeGirls.Bar, achievements) },
   );
 
 /** Spends money and interest to buy her a drink, giving back patience up to her max. Doesn't check if it's affordable. */
@@ -177,8 +177,8 @@ export const buyDrink = () => {
 /** Spends a rolled amount of patience on a tension action, which adds its tension income. If the roll is more than her patience left, it empties her patience and fails. Succeeding with a girl who dislikes its stat earns its achievement. Getting her number saves her. Doesn't check if it's already used or allowed. */
 export const doTensionAction = (action: TensionAction) => {
   const { stats } = usePlayerStore.getState();
-  const { girl, patienceSpent, peakInterest, usedActions, failedActions } =
-    useMeetingStore.getState();
+  const { patienceSpent, peakInterest, usedActions, failedActions } = useMeetingStore.getState();
+  const girl = getMeetingGirl();
   const maxPatience = getMaxPatience(stats, girl);
   const cost = rollActionPatience(action, peakInterest, girl);
   if (patienceSpent + cost > maxPatience) {
@@ -186,14 +186,19 @@ export const doTensionAction = (action: TensionAction) => {
     return;
   }
   setMeeting({ patienceSpent: patienceSpent + cost, usedActions: [...usedActions, action.name] });
-  if (action.achievement && girl.dislikes?.includes(action.stat))
+  if (action.achievement && girl.dislikes.includes(action.stat))
     earnAchievements([action.achievement]);
   if (action.name === "Ask for her number") saveGirl(girl);
 };
 
-/** Adds her to the phone's contacts and unlocks her profile image. Doesn't check if she's already there. */
-const saveGirl = (girl: Girl) =>
-  setPlayer(({ savedGirls }) => ({ savedGirls: [...savedGirls, { ...girl, images: ["profile"] }] }));
+/** Gives the girl in the meeting an id and moves her to the phone's contacts, unlocking her profile image. Doesn't check if she's already saved. */
+const saveGirl = (girl: Girl) => {
+  const girlId = crypto.randomUUID();
+  setPlayer(({ savedGirls }) => ({
+    savedGirls: { ...savedGirls, [girlId]: { ...girl, images: { ...girl.images, profile: true } } },
+  }));
+  setMeeting({ girl: undefined, girlId });
+};
 
 /** Starts a set with the given plates on the bar. Doesn't check if already lifting. */
 export const startSet = (plates: number[]) =>
@@ -206,7 +211,8 @@ export const startSet = (plates: number[]) =>
 
 /** Ends the meeting, pays out determination and unlocks the You tab. */
 export const endMeeting = () => {
-  const { girl, peakInterest } = useMeetingStore.getState();
+  const { peakInterest } = useMeetingStore.getState();
+  const girl = getMeetingGirl();
   setMeeting({ active: false });
   setPlayer(({ determination }) => ({
     youUnlocked: true,
@@ -214,85 +220,84 @@ export const endMeeting = () => {
   }));
 };
 
-/** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. */
+/** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. A customer who leaves the bar is replaced, as if you got her drink wrong. */
 export const tick = (seconds: number) => {
   setPlayer((state) => {
-    const { achievements, advertising, playerScores, records, savedGirls, stats } = state;
+    const { achievements, advertising, customer, playerScores, records, savedGirls, stats } = state;
     const feats = getFeatMultiplier(records);
     const meeting = useMeetingStore.getState();
-    /** Girls who can't arrive anywhere: the one you're meeting and those at the given places. */
-    const getPresent = (...places: { girl: Girl }[][]) => [
-      ...(meeting.active ? [meeting.girl] : []),
-      ...places.flat().map(({ girl }) => girl),
-    ];
-    const bar = passPlaceTime(
-      state.barGirls,
-      state.nextGirlIn,
-      seconds,
-      getArrivalSeconds(advertising),
-      BAR_SEATS,
-      "Charm",
-      () =>
-        pickArrival(
-          generateGirl(stats, feats, "Bar"),
-          savedGirls,
-          getPresent(state.barGirls, state.gymGirls),
-        ),
-    );
-    const gym = passPlaceTime(
-      state.gymGirls,
-      state.nextGymGirlIn,
-      seconds,
-      GYM_ARRIVAL_SECONDS,
-      GYM_SEATS,
-      "Fitness",
-      () =>
-        pickArrival(
-          generateGirl(stats, feats, "Gym"),
-          savedGirls,
-          getPresent(bar.girls, state.gymGirls),
-        ),
-    );
+    // Checked before arrivals, which can take her seat.
+    const customerLeft =
+      customer.seat !== undefined &&
+      !state.placeGirls.Bar.some(({ seat, leaveIn }) => seat === customer.seat && leaveIn > seconds);
+    const placeGirls = { ...state.placeGirls };
+    const nextGirlIn = { ...state.nextGirlIn };
+    // Each place runs after the ones before it, so its arrivals see their new girls.
+    for (const place of PLACES) {
+      const present = compact([
+        meeting.active && meeting.girlId,
+        ...Object.values(placeGirls).flatMap((girls) => girls.map(({ girlId }) => girlId)),
+      ]);
+      const passed = passPlaceTime(
+        place,
+        placeGirls[place],
+        savedGirls,
+        nextGirlIn[place],
+        seconds,
+        getArrivalSeconds(place, advertising),
+        () => pickArrival(generateGirl(stats, feats, place), savedGirls, present),
+      );
+      placeGirls[place] = passed.girls;
+      nextGirlIn[place] = passed.nextGirlIn;
+    }
     return {
-      barGirls: bar.girls,
-      nextGirlIn: bar.nextGirlIn,
-      gymGirls: gym.girls,
-      nextGymGirlIn: gym.nextGirlIn,
+      placeGirls,
+      nextGirlIn,
       playerScores: mapValues(playerScores, (score) => Math.max(0, score - getPlayerScoreDecay(achievements) * seconds)),
+      ...(customerLeft && { customer: createCustomer(placeGirls.Bar, achievements), serveTimeLeft: 0 }),
     };
   });
   setPlayer((state) => {
     const training = passTrainingTime(state, seconds);
-    return state.lifting && training.lifting === false
-      ? {
-          ...training,
-          gymGirls: impressGymGirls(
-            state.gymGirls,
-            getFitnessRolls(state.liftPlates, state.reps),
-            state.stats.Fitness,
-            getFeatMultiplier(state.records),
-          ),
-        }
-      : training;
+    if (!state.lifting || training.lifting !== false) return training;
+    const impressed = impressGymGirls(
+      state.placeGirls.Gym,
+      state.savedGirls,
+      getFitnessRolls(state.liftPlates, state.reps),
+      state.stats.Fitness,
+      getFeatMultiplier(state.records),
+    );
+    return {
+      ...training,
+      placeGirls: { ...state.placeGirls, Gym: impressed.slots },
+      savedGirls: impressed.savedGirls,
+    };
   });
 
   if (usePlayerStore.getState().hasJob) {
-    setPlayer(({ achievements, barGirls, customer, money, serveTimeLeft, stats }) => {
+    setPlayer(({ achievements, placeGirls, customer, money, savedGirls, serveTimeLeft, stats }) => {
       const served = serveTimeLeft > 0 && serveTimeLeft <= seconds;
-      const { order, girl } = customer;
+      const { order, seat } = customer;
+      const impressed =
+        served &&
+        order.name !== "Beer" &&
+        impressBarGirl(placeGirls.Bar, savedGirls, seat, stats.Charm);
       return {
         serveTimeLeft: Math.max(0, serveTimeLeft - seconds),
         money: served ? money + getTip(stats.Charm) * order.value : money,
-        customer: served ? createCustomer(barGirls, achievements) : customer,
-        barGirls:
-          served && order.name !== "Beer" ? impressBarGirl(barGirls, girl, stats.Charm) : barGirls,
+        customer: served ? createCustomer(placeGirls.Bar, achievements) : customer,
+        ...(impressed && {
+          placeGirls: { ...placeGirls, Bar: impressed.slots },
+          savedGirls: impressed.savedGirls,
+        }),
       };
     });
   }
 
   const state = useMeetingStore.getState();
-  const { active, girl, producers, paceChanges, tension, usedActions } = state;
+  const { active, producers, paceChanges, tension, usedActions } = state;
   if (!active) return;
+  const girl = getMeetingGirl();
 
   const { achievements, stats, unlockedProducers } = usePlayerStore.getState();
   const produced = getProduction(

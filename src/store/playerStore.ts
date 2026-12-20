@@ -3,12 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { ACHIEVEMENTS } from "../game/achievements";
 import { generateGirl, type Girl } from "../game/girls";
-import {
-  addGirl,
-  ARRIVAL_SECONDS,
-  createCustomer,
-  GYM_ARRIVAL_SECONDS,
-} from "../game/locations";
+import { addGirl, createCustomer, PLACE_SETTINGS } from "../game/locations";
 import { MAX_ENERGY, RECORD_REPS } from "../game/training";
 const STARTING_STATS = { Fitness: 0, Charm: 0, Creativity: 0, Intelligence: 0 };
 
@@ -28,13 +23,16 @@ export const usePlayerStore = create(
       customer: createCustomer([], []),
       /** Seconds left serving the customer. 0 means they're waiting to be served. */
       serveTimeLeft: 0,
-      barGirls: addGirl([], generateGirl(STARTING_STATS, 1, "Bar"), "Charm"),
-      /** Seconds until the next girl arrives at the bar. */
-      nextGirlIn: ARRIVAL_SECONDS,
-      /** Girls at the gym. Fills up before the gym is unlocked. */
-      gymGirls: addGirl([], generateGirl(STARTING_STATS, 1, "Gym"), "Fitness"),
-      /** Seconds until the next girl arrives at the gym. */
-      nextGymGirlIn: GYM_ARRIVAL_SECONDS,
+      /** Girls at each place. Places fill up before they're unlocked. */
+      placeGirls: {
+        Bar: addGirl([], { girl: generateGirl(STARTING_STATS, 1, "Bar") }, "Bar", {}),
+        Gym: addGirl([], { girl: generateGirl(STARTING_STATS, 1, "Gym") }, "Gym", {}),
+      },
+      /** Seconds until the next girl arrives at each place. */
+      nextGirlIn: {
+        Bar: PLACE_SETTINGS.Bar.arrivalSeconds,
+        Gym: PLACE_SETTINGS.Gym.arrivalSeconds,
+      },
       strength: 0,
       /** Exp toward the next strength level. */
       strengthExp: 0,
@@ -53,8 +51,8 @@ export const usePlayerStore = create(
       nextRepIn: 0,
       /** Heaviest weight lifted for each of `RECORD_REPS`, in the same order. */
       records: RECORD_REPS.map(() => 0),
-      /** Girls whose number you got, in the order you got them. */
-      savedGirls: [] as Girl[],
+      /** Girls whose number you got by their id, in the order you got them. */
+      savedGirls: {} as Record<string, Girl>,
       /** Player score at each place. */
       playerScores: { Bar: 0, Gym: 0 },
       unlockedProducers: 3,
@@ -66,7 +64,7 @@ export const usePlayerStore = create(
     {
       name: "kiss-incremental-player",
       /** Raise the version to wipe old saves when they no longer fit the state. */
-      version: 0,
+      version: 1,
       /** Fills in anything missing from old saves, such as new stats. Saved lists replace the initial ones. */
       merge: (saved, initial) =>
         mergeWith({}, initial, saved, (_, value) =>

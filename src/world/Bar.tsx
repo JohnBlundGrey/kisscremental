@@ -1,5 +1,5 @@
-import { isEqual } from "lodash-es";
 import { approachGirl } from "../game/actions";
+import { getGirl } from "../game/girls";
 import { getPlaceTitle } from "../game/locations";
 import barImage from "../images/bar/bar.jpeg";
 import customerImage from "../images/bar/customer.jpeg";
@@ -16,7 +16,8 @@ const SEATS = [
 
 /** The player score and the girls at the bar as round image buttons on the full-width bar background. Clicking one approaches her. With the job, also shows the customer at the counter and the mixing area. A girl who orders leaves her seat while at the counter. */
 export const Bar = () => {
-  const { achievements, barGirls, customer, hasJob, playerScores: { Bar: playerScore }, savedGirls } = usePlayerStore();
+  const { achievements, placeGirls: { Bar: barGirls }, customer, hasJob, playerScores: { Bar: playerScore }, savedGirls } = usePlayerStore();
+  const customerGirl = barGirls.find(({ seat }) => seat === customer.seat);
 
   return (
     <div className="relative w-full">
@@ -29,20 +30,20 @@ export const Bar = () => {
           value={playerScore}
         />
       </label>
-      {barGirls.map(({ girl, seat }, index) => (
+      {barGirls.map((barGirl, index) => (
         <button
-          key={seat}
-          className={`absolute aspect-square w-[10%] -translate-1/2 cursor-pointer overflow-hidden rounded-full border border-(--border) ${hasJob && isEqual(girl, customer.girl) ? "hidden" : ""}`}
+          key={barGirl.seat}
+          className={`absolute aspect-square w-[10%] -translate-1/2 cursor-pointer overflow-hidden rounded-full border border-(--border) ${hasJob && barGirl === customerGirl ? "hidden" : ""}`}
           style={{
-            left: `${SEATS[seat].left}%`,
-            top: `${SEATS[seat].top}%`,
+            left: `${SEATS[barGirl.seat].left}%`,
+            top: `${SEATS[barGirl.seat].top}%`,
           }}
-          title={getPlaceTitle(girl, savedGirls, achievements)}
+          title={getPlaceTitle(barGirl, savedGirls, achievements)}
           onClick={() => approachGirl("Bar", index)}
         >
           <img
             className="size-full object-cover object-top"
-            src={getPlaceImage(girl, "Bar")}
+            src={getPlaceImage(getGirl(barGirl, savedGirls), "Bar")}
             alt=""
           />
         </button>
@@ -51,7 +52,11 @@ export const Bar = () => {
         <>
           <img
             className="absolute top-[62%] left-1/2 aspect-square w-[12%] -translate-1/2 rounded-full border border-(--border) object-cover object-top"
-            src={customer.girl ? getPlaceImage(customer.girl, "Bar") : customerImage}
+            src={
+              customerGirl
+                ? getPlaceImage(getGirl(customerGirl, savedGirls), "Bar")
+                : customerImage
+            }
             alt=""
           />
           <Mixing />

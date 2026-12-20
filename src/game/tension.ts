@@ -82,13 +82,13 @@ const TENSION_BOOST_PER_DECADE = 1.2;
 export const hasTension = (girl: Girl, achievements: boolean[]) =>
   getTier(girl) >= 1 || hasAchievement(achievements, "Higher Stakes");
 
-/** Base patience an action costs. Falls by `ACTION_DISCOUNT` per power of ten of peak interest, but not below its base patience to the `MIN_ACTION_PATIENCE_POWER`, and is `DISLIKED_ACTION_PATIENCE` times more if she dislikes its stat. Old saves have girls without dislikes. */
+/** Base patience an action costs. Falls by `ACTION_DISCOUNT` per power of ten of peak interest, but not below its base patience to the `MIN_ACTION_PATIENCE_POWER`, and is `DISLIKED_ACTION_PATIENCE` times more if she dislikes its stat. */
 export const getActionPatience = (action: TensionAction, peakInterest: number, girl: Girl) =>
   Math.round(
     Math.max(
       action.patience ** MIN_ACTION_PATIENCE_POWER,
       action.patience * ACTION_DISCOUNT ** Math.log10(peakInterest),
-    ) * (girl.dislikes?.includes(action.stat) ? DISLIKED_ACTION_PATIENCE : 1),
+    ) * (girl.dislikes.includes(action.stat) ? DISLIKED_ACTION_PATIENCE : 1),
   );
 
 /** Rolls what an action costs this time: its base cost times 1 up to `MAX_COST_ROLL`. */

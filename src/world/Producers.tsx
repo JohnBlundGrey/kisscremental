@@ -11,14 +11,15 @@ import {
   PRODUCERS,
   reachesMilestone,
 } from "../game/producers";
-import { useMeetingStore } from "../store/meetingStore";
+import { useMeetingGirl, useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
 import { format, formatPrice } from "./format";
 
 /** The current meeting's unlocked producers, with buttons to buy and ascend them. */
 export const Producers = () => {
-  const { girl, interest, patienceSpent, producers } = useMeetingStore();
+  const girl = useMeetingGirl();
+  const { interest, patienceSpent, producers } = useMeetingStore();
   const { buyMode, stats, unlockedProducers } = usePlayerStore();
   const patience = getMaxPatience(stats, girl) - patienceSpent;
   return PRODUCERS.slice(0, getVisibleCount(producers, unlockedProducers)).map(
