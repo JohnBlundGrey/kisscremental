@@ -38,8 +38,7 @@ export const PRODUCERS = [
 ];
 
 /** Bought count needed for the next ascension: 10, then every 25. */
-const getMilestone = (ascension: number) =>
-  ascension === 0 ? 10 : ascension * 25;
+const getMilestone = (ascension: number) => (ascension === 0 ? 10 : ascension * 25);
 
 /** Stats that only boost one producer, in the same order as `PRODUCERS`. */
 const PRODUCER_STATS = ["Charm", "Creativity", "Intelligence"] as const;
@@ -51,14 +50,12 @@ export const getAscensionMultiplier = (
   stats: Record<Stat, number>,
 ) => {
   const stat = PRODUCER_STATS.at(index);
-  const hasMilestone =
-    stat && stats[stat] >= STAT_MILESTONES[stat].ascensions.level;
+  const hasMilestone = stat && stats[stat] >= STAT_MILESTONES[stat].ascensions.level;
   return (index + (hasMilestone ? 3 : 2)) ** ascension;
 };
 
 /** Producers bought for free at the start: 1 at level 12 of their stat, and 1 more every 2 levels up to 5 at level 20. */
-const getStartingCount = (level: number) =>
-  Math.min(5, Math.max(0, Math.floor((level - 10) / 2)));
+const getStartingCount = (level: number) => Math.min(5, Math.max(0, Math.floor((level - 10) / 2)));
 
 /** Creates the starting state for all producers, including the free ones from stats. */
 export const createProducers = (stats: Record<Stat, number>) =>
@@ -75,10 +72,8 @@ export const getRevealedCount = (producers: Producers) =>
   1 + producers.filter(({ ascension }) => ascension > 0).length;
 
 /** How many producers are shown and produce: revealed and permanently unlocked. */
-export const getVisibleCount = (
-  producers: Producers,
-  unlockedProducers: number,
-) => Math.min(unlockedProducers, getRevealedCount(producers));
+export const getVisibleCount = (producers: Producers, unlockedProducers: number) =>
+  Math.min(unlockedProducers, getRevealedCount(producers));
 
 /** Price of a producer's next purchase. Jumps x3 every 10 bought and x10 every 100. */
 const getCost = (index: number, bought: number) =>
@@ -115,15 +110,11 @@ export const getAscensionPatience = (index: number, ascension: number, girl: Gir
 };
 
 /** Whether enough have been bought for the next ascension. */
-export const canAscend = (bought: number, ascension: number) =>
-  bought >= getMilestone(ascension);
+export const canAscend = (bought: number, ascension: number) => bought >= getMilestone(ascension);
 
 /** Whether buying this many reaches the next ascension milestone. */
-export const reachesMilestone = (
-  bought: number,
-  count: number,
-  ascension: number,
-) => bought + count >= getMilestone(ascension);
+export const reachesMilestone = (bought: number, count: number, ascension: number) =>
+  bought + count >= getMilestone(ascension);
 
 /** Options for how many producers to buy at once. */
 export const BUY_MODES = ["1", "10", "Smart"];
@@ -138,19 +129,13 @@ export const getBuyCount = (
 ) => {
   const limit = Math.max(0, getMilestone(ascension) - bought);
   return buyMode === "Smart"
-    ? (range(limit, 0).find(
-        (count) => getTotalCost(index, bought, count) <= interest,
-      ) ?? Math.min(1, limit))
+    ? (range(limit, 0).find((count) => getTotalCost(index, bought, count) <= interest) ??
+        Math.min(1, limit))
     : Math.min(Number(buyMode), limit);
 };
 
 /** Output per second of each instance. Fitness boosts every producer, charm only jokes, creativity only stories and intelligence only shared topics. */
-const getRate = (
-  index: number,
-  ascension: number,
-  stats: Record<Stat, number>,
-  girl: Girl,
-) => {
+const getRate = (index: number, ascension: number, stats: Record<Stat, number>, girl: Girl) => {
   const stat = PRODUCER_STATS.at(index);
   return (
     PRODUCERS[index].rate *
@@ -181,13 +166,3 @@ export const getProduction = (
         getTensionBoost(tension)
       : 0,
   );
-
-/** Interest gained per second. */
-export const getInterestRate = (
-  producers: Producers,
-  stats: Record<Stat, number>,
-  girl: Girl,
-  paceChanges: number,
-  unlockedProducers: number,
-  tension: number,
-) => getProduction(producers, stats, girl, paceChanges, unlockedProducers, tension)[0];

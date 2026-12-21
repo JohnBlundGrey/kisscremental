@@ -4,6 +4,7 @@ import { getPlaceTitle } from "../game/locations";
 import barImage from "../images/bar/bar.jpeg";
 import customerImage from "../images/bar/customer.jpeg";
 import { usePlayerStore } from "../store/playerStore";
+import { Tooltip } from "../Tooltip";
 import { getPlaceImage } from "./images";
 import { Mixing } from "./Mixing";
 
@@ -31,22 +32,22 @@ export const Bar = () => {
         />
       </label>
       {barGirls.map((barGirl, index) => (
-        <button
-          key={barGirl.seat}
-          className={`absolute aspect-square w-[10%] -translate-1/2 cursor-pointer overflow-hidden rounded-full border border-(--border) ${hasJob && barGirl === customerGirl ? "hidden" : ""}`}
-          style={{
-            left: `${SEATS[barGirl.seat].left}%`,
-            top: `${SEATS[barGirl.seat].top}%`,
-          }}
-          title={getPlaceTitle(barGirl, savedGirls, achievements)}
-          onClick={() => approachGirl("Bar", index)}
-        >
-          <img
-            className="size-full object-cover object-top"
-            src={getPlaceImage(getGirl(barGirl, savedGirls), "Bar")}
-            alt=""
-          />
-        </button>
+        <Tooltip key={barGirl.seat} content={getPlaceTitle(barGirl, savedGirls, achievements)}>
+          <button
+            className={`absolute aspect-square w-[10%] -translate-1/2 cursor-pointer overflow-hidden rounded-full border border-(--border) ${hasJob && barGirl === customerGirl ? "hidden" : ""}`}
+            style={{
+              left: `${SEATS[barGirl.seat].left}%`,
+              top: `${SEATS[barGirl.seat].top}%`,
+            }}
+            onClick={() => approachGirl("Bar", index)}
+          >
+            <img
+              className="size-full object-cover object-top"
+              src={getPlaceImage(getGirl(barGirl, savedGirls), "Bar")}
+              alt=""
+            />
+          </button>
+        </Tooltip>
       ))}
       {hasJob && (
         <>
