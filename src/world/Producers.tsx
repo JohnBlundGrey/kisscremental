@@ -6,6 +6,7 @@ import {
   getAscensionMultiplier,
   getAscensionPatience,
   getBuyCount,
+  getProduction,
   getVisibleCount,
   getTotalCost,
   PRODUCERS,
@@ -14,14 +15,16 @@ import {
 import { useMeetingGirl, useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
+import { Tooltip } from "../Tooltip";
 import { format, formatPrice } from "./format";
 
 /** The current meeting's unlocked producers, with buttons to buy and ascend them. */
 export const Producers = () => {
   const girl = useMeetingGirl();
-  const { interest, patienceSpent, producers } = useMeetingStore();
+  const { interest, patienceSpent, producers, paceChanges, tension } = useMeetingStore();
   const { buyMode, stats, unlockedProducers } = usePlayerStore();
   const patience = getMaxPatience(stats, girl) - patienceSpent;
+  const production = getProduction(producers, stats, girl, paceChanges, unlockedProducers, tension);
   return PRODUCERS.slice(0, getVisibleCount(producers, unlockedProducers)).map(
     ({ name }, index) => {
       const { amount, bought, ascension } = producers[index];
@@ -31,10 +34,14 @@ export const Producers = () => {
       const patienceCost = getAscensionPatience(index, ascension, girl);
       return (
         <div key={name} className="flex items-center justify-between">
-          <span>
-            {name} x{getAscensionMultiplier(index, ascension, stats).toFixed(2)}: {format(amount)} (
-            {bought} bought)
-          </span>
+          <Tooltip
+            content={`+${format(production[index])} ${index === 0 ? "interest" : PRODUCERS[index - 1].name.toLowerCase()}/s`}
+          >
+            <span>
+              {name} x{getAscensionMultiplier(index, ascension, stats).toFixed(2)}:{" "}
+              {format(amount)} ({bought} bought)
+            </span>
+          </Tooltip>
           <div className="flex gap-2">
             {canAscend(bought, ascension) && (
               <button

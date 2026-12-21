@@ -15,9 +15,7 @@ export const Achievements = () => {
           >
             {index + 1}
             <span className="absolute top-full left-0 z-10 mt-1 hidden w-64 rounded bg-black/80 px-3 py-2 text-left text-sm whitespace-pre-line text-white group-hover:block group-focus:block">
-              {achievements[index]
-                ? [name, condition, reward].join("\n")
-                : name}
+              {achievements[index] ? [name, condition, reward].join("\n") : name}
             </span>
           </button>
         ))}

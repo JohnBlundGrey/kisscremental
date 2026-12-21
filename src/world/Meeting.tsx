@@ -1,10 +1,4 @@
-import {
-  buyDrink,
-  changePace,
-  endMeeting,
-  setBuyMode,
-  unlockProducer,
-} from "../game/actions";
+import { buyDrink, changePace, endMeeting, setBuyMode, unlockProducer } from "../game/actions";
 import {
   DRINK_PRICE,
   getDetermination,
@@ -13,18 +7,13 @@ import {
   getNextDeterminationGoal,
 } from "../game/meeting";
 import { getPace, getPaceGoal, PACE_PRODUCER } from "../game/pace";
-import {
-  BUY_MODES,
-  getInterestRate,
-  getRevealedCount,
-  getVisibleCount,
-  PRODUCERS,
-} from "../game/producers";
+import { BUY_MODES, getRevealedCount, getVisibleCount, PRODUCERS } from "../game/producers";
 import { STATS } from "../game/girls";
 import { getAttraction, getLevelCost } from "../game/stats";
 import { useMeetingGirl, useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
+import { Tooltip } from "../Tooltip";
 import { format, formatPrice } from "./format";
 import { getGirlImage } from "./images";
 import { Producers } from "./Producers";
@@ -33,15 +22,8 @@ import { Tension } from "./Tension";
 /** The current meeting: the girl, patience, interest, producers and the meeting's actions. The end button's border glows green once the meeting pays enough determination for a level. */
 export const Meeting = () => {
   const girl = useMeetingGirl();
-  const {
-    interest,
-    peakInterest,
-    patienceSpent,
-    producers,
-    paceChanges,
-    drinks,
-    tension,
-  } = useMeetingStore();
+  const { interest, peakInterest, patienceSpent, producers, paceChanges, drinks } =
+    useMeetingStore();
   const { buyMode, hasJob, money, stats, strength, unlockedProducers, unlockedStats, youUnlocked } =
     usePlayerStore();
   const maxPatience = getMaxPatience(stats, girl);
@@ -66,21 +48,18 @@ export const Meeting = () => {
           <p>{girl.hairColor} hair</p>
           <p>Interested in {girl.interests.join(", ")}</p>
           {girl.dislikes.length > 0 && <p>Dislikes {girl.dislikes.join(", ")}</p>}
-          <p title="Her average impression of your stats. Her interests count twice.">
-            Attraction: {getAttraction(stats, girl).toFixed(1)}%
-          </p>
+          <Tooltip content="Her average impression of your stats. Her interests count twice.">
+            <p>Attraction: {getAttraction(stats, girl).toFixed(1)}%</p>
+          </Tooltip>
           {hasJob && (
             <button
               className={`${buttonClass} mt-2`}
               disabled={
-                money < DRINK_PRICE ||
-                interest < getDrinkInterest(drinks) ||
-                patienceSpent === 0
+                money < DRINK_PRICE || interest < getDrinkInterest(drinks) || patienceSpent === 0
               }
               onClick={buyDrink}
             >
-              Buy her a drink (${DRINK_PRICE},{" "}
-              {formatPrice(getDrinkInterest(drinks))} interest)
+              Buy her a drink (${DRINK_PRICE}, {formatPrice(getDrinkInterest(drinks))} interest)
             </button>
           )}
         </div>
@@ -93,28 +72,13 @@ export const Meeting = () => {
           value={maxPatience - patienceSpent}
         />
       </label>
+
       <p>
-        Interest: {format(interest)} (+
-        {format(
-          getInterestRate(
-            producers,
-            stats,
-            girl,
-            paceChanges,
-            unlockedProducers,
-            tension,
-          ),
-        )}
-        /s)
+        Interest: {format(interest)}
+        {youUnlocked && ` (peak ${format(peakInterest)}) +${determination} determination`}
       </p>
       <Tension />
       {paceChanges > 0 && <p>Pace: x{getPace(paceChanges)}</p>}
-      {youUnlocked && (
-        <p>
-          Peak: {format(peakInterest)} (+{determination} determination, next at{" "}
-          {formatPrice(getNextDeterminationGoal(peakInterest, girl))})
-        </p>
-      )}
       <Producers />
       {nextProducer &&
         getRevealedCount(producers) > unlockedProducers &&
@@ -133,8 +97,8 @@ export const Meeting = () => {
           disabled={producers[PACE_PRODUCER].bought < getPaceGoal(paceChanges)}
           onClick={changePace}
         >
-          Change of pace ({producers[PACE_PRODUCER].bought}/
-          {getPaceGoal(paceChanges)} {PRODUCERS[PACE_PRODUCER].name})
+          Change of pace ({producers[PACE_PRODUCER].bought}/{getPaceGoal(paceChanges)}{" "}
+          {PRODUCERS[PACE_PRODUCER].name})
         </button>
       )}
       <label>

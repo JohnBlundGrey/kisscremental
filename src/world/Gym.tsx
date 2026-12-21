@@ -3,6 +3,7 @@ import { getGirl } from "../game/girls";
 import { getPlaceTitle } from "../game/locations";
 import { RECORD_REPS } from "../game/training";
 import { usePlayerStore } from "../store/playerStore";
+import { Tooltip } from "../Tooltip";
 import { getPlaceImage } from "./images";
 import { Training } from "./Training";
 
@@ -26,18 +27,18 @@ export const Gym = () => {
       </label>
       <div className="flex gap-6">
         {gymGirls.map((gymGirl, index) => (
-          <button
-            key={gymGirl.seat}
-            className="size-24 cursor-pointer overflow-hidden rounded-full border border-(--border)"
-            title={getPlaceTitle(gymGirl, savedGirls, achievements)}
-            onClick={() => approachGirl("Gym", index)}
-          >
-            <img
-              className="size-full object-cover object-top"
-              src={getPlaceImage(getGirl(gymGirl, savedGirls), "Gym")}
-              alt=""
-            />
-          </button>
+          <Tooltip key={gymGirl.seat} content={getPlaceTitle(gymGirl, savedGirls, achievements)}>
+            <button
+              className="size-24 cursor-pointer overflow-hidden rounded-full border border-(--border)"
+              onClick={() => approachGirl("Gym", index)}
+            >
+              <img
+                className="size-full object-cover object-top"
+                src={getPlaceImage(getGirl(gymGirl, savedGirls), "Gym")}
+                alt=""
+              />
+            </button>
+          </Tooltip>
         ))}
       </div>
       <Training />

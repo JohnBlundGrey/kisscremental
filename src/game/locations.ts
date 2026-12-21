@@ -73,7 +73,7 @@ export const pickArrival = (
   return girlId === undefined ? { girl } : { girlId };
 };
 
-/** Hover text for a girl at a place: her name if you've saved her, and her interests with Reading the Room. Undefined if neither. */
+/** Tooltip for a girl at a place: her name if you've saved her, and her interests with Reading the Room. Undefined if neither. */
 export const getPlaceTitle = (
   slot: GirlSlot,
   savedGirls: Record<string, Girl>,
