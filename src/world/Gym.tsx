@@ -9,7 +9,13 @@ import { Training } from "./Training";
 
 /** Placeholder gym view until it has a background: the player score, the girls at the gym as round image buttons, training and records in the top right. Clicking a girl approaches her. */
 export const Gym = () => {
-  const { achievements, placeGirls: { Gym: gymGirls }, playerScores: { Gym: playerScore }, records, savedGirls } = usePlayerStore();
+  const {
+    achievements,
+    placeGirls: { Gym: gymGirls },
+    playerScores: { Gym: playerScore },
+    records,
+    savedGirls,
+  } = usePlayerStore();
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 pt-16">

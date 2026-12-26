@@ -1,11 +1,5 @@
 import { buyDrink, changePace, endMeeting, setBuyMode, unlockProducer } from "../game/actions";
-import {
-  DRINK_PRICE,
-  getDetermination,
-  getDrinkInterest,
-  getMaxPatience,
-  getNextDeterminationGoal,
-} from "../game/meeting";
+import { DRINK_PRICE, getDetermination, getDrinkInterest, getMaxPatience } from "../game/meeting";
 import { getPace, getPaceGoal, PACE_PRODUCER } from "../game/pace";
 import { BUY_MODES, getRevealedCount, getVisibleCount, PRODUCERS } from "../game/producers";
 import { STATS } from "../game/girls";
@@ -22,7 +16,7 @@ import { Tension } from "./Tension";
 /** The current meeting: the girl, patience, interest, producers and the meeting's actions. The end button's border glows green once the meeting pays enough determination for a level. */
 export const Meeting = () => {
   const girl = useMeetingGirl();
-  const { interest, peakInterest, patienceSpent, producers, paceChanges, drinks } =
+  const { interest, peakInterest, patienceSpent, producers, paceChanges, drinks, lastAction } =
     useMeetingStore();
   const { buyMode, hasJob, money, stats, strength, unlockedProducers, unlockedStats, youUnlocked } =
     usePlayerStore();
@@ -38,7 +32,7 @@ export const Meeting = () => {
       <section className="flex gap-4">
         <img
           className="h-72 w-48 rounded border border-(--border)"
-          src={getGirlImage(girl, paceChanges)}
+          src={getGirlImage(girl, paceChanges, lastAction)}
           alt={girl.name}
         />
         <div>

@@ -1,5 +1,6 @@
-import { compact, difference, range, sample } from "lodash-es";
+import { compact, difference, range, sample, shuffle } from "lodash-es";
 import { hasAchievement } from "./achievements";
+import { HAPPY_HOUR_CHANCE, HAPPY_HOUR_SERVE_SECONDS } from "./bartending";
 import { pickOrder } from "./drinks";
 import {
   getGirl,
@@ -37,7 +38,7 @@ const getStaySeconds = (girl: Girl, placeStat: Stat) =>
   BASE_STAY_SECONDS *
   (1 + (girl.interests.includes(placeStat) ? INTEREST_STAY_BONUS : 0) + getStayBonus(girl));
 
-type SeatedGirl = GirlSlot & { seat: number; leaveIn: number };
+type SeatedGirl = GirlSlot & { seat: number; leaveIn: number; drinks: number };
 
 /** Adds a girl to a place on a free seat. Doesn't check if it's full. */
 export const addGirl = (
@@ -51,7 +52,7 @@ export const addGirl = (
     girls.map(({ seat }) => seat),
   );
   const leaveIn = getStaySeconds(getGirl(slot, savedGirls), PLACE_SETTINGS[place].stat);
-  return [...girls, { ...slot, seat, leaveIn }];
+  return [...girls, { ...slot, seat, leaveIn, drinks: 0 }];
 };
 
 /** Chance that a saved girl with the same hair color and archetype arrives instead of a new girl. */
@@ -123,24 +124,64 @@ export const JOB_CHARM = 5;
 /** Money earned from serving a beer, before the order's value. Each charm level raises it by 10%. */
 export const getTip = (charm: number) => 1 + 0.1 * charm;
 
-/** Seconds it takes to serve a customer. */
-export const SERVE_SECONDS = 3;
+/** Seconds it takes to serve a customer outside happy hour. */
+const SERVE_SECONDS = 3;
 
-/** Creates the next customer at the counter with a random order, including four-ingredient drinks with Signature Cocktail. Usually anonymous, sometimes the girl on one of the bar's seats. */
-export const createCustomer = (barGirls: { seat: number }[], achievements: boolean[]) => ({
-  seat: Math.random() < 0.1 ? sample(barGirls)?.seat : undefined,
+/** Seconds it takes to serve a customer, shorter during happy hour. */
+export const getServeSeconds = (happyHour: boolean) =>
+  happyHour ? HAPPY_HOUR_SERVE_SECONDS : SERVE_SECONDS;
+
+/** Chance a bar girl comes up as the next customer before her first drink. */
+const FIRST_DRINK_CHANCE = 0.5;
+/** Her chance is multiplied by this for each drink she's had. */
+const DRINK_CHANCE_DROP = 0.2;
+/** Share her chance grows by per point of charm impression. It counts twice if she's interested in charm, and not at all if she dislikes it. */
+const CHARM_CHANCE = 0.02;
+
+/** Chance the bar girl comes up as the next customer. */
+const getCustomerChance = (girl: Girl, drinks: number) =>
+  FIRST_DRINK_CHANCE *
+  DRINK_CHANCE_DROP ** drinks *
+  (1 +
+    CHARM_CHANCE *
+      girl.impressions.Charm *
+      (girl.interests.includes("Charm") ? 2 : girl.dislikes.includes("Charm") ? 0 : 1));
+
+/** Creates the next customer at the counter with a random order, including four-ingredient drinks with Signature Cocktail. Each bar girl, in random order, comes up by her chance, raised during happy hour; if none does, it's anonymous. */
+export const createCustomer = (
+  barGirls: SeatedGirl[],
+  savedGirls: Record<string, Girl>,
+  achievements: boolean[],
+  happyHour: boolean,
+) => ({
+  seat: shuffle(barGirls).find(
+    (barGirl) =>
+      Math.random() <
+      getCustomerChance(getGirl(barGirl, savedGirls), barGirl.drinks) *
+        (happyHour ? HAPPY_HOUR_CHANCE : 1),
+  )?.seat,
   order: pickOrder(hasAchievement(achievements, "Signature Cocktail")),
 });
 
-/** Rolls the impression of your charm again for the bar girl on `seat`, and keeps the higher one. Does nothing if the seat is empty. */
+/** Counts a drink for the bar girl on `seat`, served right or not. Does nothing if the seat is empty. */
+export const addDrink = (barGirls: SeatedGirl[], seat: number | undefined) =>
+  barGirls.map((barGirl) =>
+    barGirl.seat === seat ? { ...barGirl, drinks: barGirl.drinks + 1 } : barGirl,
+  );
+
+/** Rolls the impression of your charm again the given number of times for the bar girl on `seat`, multiplied by `feats`, keeping the highest. Does nothing if the seat is empty. */
 export const impressBarGirl = (
   barGirls: SeatedGirl[],
   savedGirls: Record<string, Girl>,
   seat: number | undefined,
+  rolls: number,
   charm: number,
+  feats: number,
 ) =>
   updateGirls(barGirls, savedGirls, (girl, barGirl) =>
-    barGirl.seat === seat ? impress(girl, "Charm", charm, 1) : girl,
+    barGirl.seat === seat
+      ? range(rolls).reduce((impressed) => impress(impressed, "Charm", charm, feats), girl)
+      : girl,
   );
 
 /** Rolls every gym girl's impression of your fitness again the given number of times, multiplied by `feats`, keeping the highest. */

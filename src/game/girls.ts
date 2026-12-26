@@ -74,12 +74,23 @@ const pickInterest = ({ interestWeights }: Archetype) => {
   return STATS.find((_, index) => (roll -= weights[index]) < 0) ?? STATS[0];
 };
 
-/** Rolls how impressed a girl is by a stat, in percent with one decimal. Levels raise it, with less effect the higher they get, and each percent above that is 40% as likely as the one before. The result is multiplied by `feats`. */
-const rollImpression = (level: number, feats: number) =>
-  Math.floor((level ** 0.7 / 3 + Math.log(1 - Math.random()) / Math.log(0.4)) * feats * 10) / 10;
+/** How fast rare impression bonuses get rarer. 1 makes each percent 40% as likely as the one before; higher makes the far end fall off faster. */
+const IMPRESSION_TAIL = 1.3;
 
-/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. `fitnessFeats` multiplies her fitness impression. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
-export const generateGirl = (stats: Record<Stat, number>, fitnessFeats: number, place: Place) => {
+/** Rolls how impressed a girl is by a stat, in percent with one decimal. Levels raise it, with less effect the higher they get, and the chance of a bonus of at least k percent above that is 0.4^(k^`IMPRESSION_TAIL`). The result is multiplied by `feats`. */
+const rollImpression = (level: number, feats: number) =>
+  Math.floor(
+    (level ** 0.7 / 3 + (Math.log(1 - Math.random()) / Math.log(0.4)) ** (1 / IMPRESSION_TAIL)) *
+      feats *
+      10,
+  ) / 10;
+
+/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. `feats` multiplies her impression of a stat, 1 if missing. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
+export const generateGirl = (
+  stats: Record<Stat, number>,
+  feats: Partial<Record<Stat, number>>,
+  place: Place,
+) => {
   const archetype = rollArchetype(place);
   const favored = PLACE_FAVORED[place];
   const interest = archetype
@@ -95,11 +106,11 @@ export const generateGirl = (stats: Record<Stat, number>, fitnessFeats: number, 
     archetype: archetype?.name ?? "Normal",
     interests: [interest],
     dislikes: archetype ? [others[random(others.length - 1)]] : [],
-    impressions: mapValues(stats, (level, stat) =>
-      rollImpression(level, stat === "Fitness" ? fitnessFeats : 1),
-    ),
+    impressions: mapValues(stats, (level, stat) => rollImpression(level, feats[stat as Stat] ?? 1)),
     /** Images of her you've unlocked. */
     images: {} as Partial<Record<UnlockableImage, boolean>>,
+    /** Unlocked image she shows once she's in your contacts. */
+    pickedImage: "profile" as UnlockableImage,
   };
 };
 

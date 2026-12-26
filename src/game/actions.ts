@@ -2,21 +2,28 @@ import { compact, mapValues } from "lodash-es";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { type AchievementName, addAchievements, hasAchievement } from "./achievements";
+import {
+  getCharmMultiplier,
+  getDrinkExp,
+  getHappyHourSeconds,
+  HAPPY_HOUR_TIPS,
+} from "./bartending";
 import { getPaceAchievements } from "./pace";
 import { isRightMix } from "./drinks";
 import { generateGirl, getGirl, type Girl, type Place, PLACES, type Stat } from "./girls";
 import {
+  addDrink,
   createCustomer,
   getAdvertisingPrice,
   getArrivalSeconds,
   getNextPlayerScore,
   getTip,
   getPlayerScoreDecay,
+  getServeSeconds,
   impressBarGirl,
   impressGymGirls,
   passPlaceTime,
   pickArrival,
-  SERVE_SECONDS,
 } from "./locations";
 import {
   createMeeting,
@@ -38,7 +45,14 @@ import {
 } from "./producers";
 import { getLevelCost } from "./stats";
 import { getTensionRate, rollActionPatience, type TensionAction } from "./tension";
-import { getFeatMultiplier, getFitnessRolls, passTrainingTime, REP_SECONDS } from "./training";
+import {
+  addExp,
+  getFatiguePerEnergy,
+  getFeatMultiplier,
+  getFitnessRolls,
+  passTrainingTime,
+  REP_SECONDS,
+} from "./training";
 
 const { setState: setMeeting } = useMeetingStore;
 const { setState: setPlayer } = usePlayerStore;
@@ -130,6 +144,7 @@ export const changePace = () => {
     patienceSpent: Math.max(0, patienceSpent - getPacePatience(stats, girl)),
     producers: createProducers(stats),
     paceChanges: paceChanges + 1,
+    lastAction: undefined,
   });
   setPlayer({ locationsUnlocked: true });
   earnAchievements(getPaceAchievements(girl, paceChanges + 1));
@@ -155,13 +170,18 @@ export const buyAdvertising = () =>
     money: money - getAdvertisingPrice(advertising),
   }));
 
-/** Starts serving the customer at the counter if the ingredients make their order. They pay when it's done. A wrong mix sends them away unpaid. Doesn't check if already serving. */
+/** Starts serving the customer at the counter if the ingredients make their order. They pay when it's done. A wrong mix sends them away unpaid and resets the happy hour combo. Doesn't check if already serving. */
 export const serve = (ingredients: string[]) =>
-  setPlayer(({ achievements, placeGirls, customer }) =>
-    isRightMix(customer.order, ingredients)
-      ? { serveTimeLeft: SERVE_SECONDS }
-      : { customer: createCustomer(placeGirls.Bar, achievements) },
-  );
+  setPlayer(({ achievements, placeGirls, customer, savedGirls, happyHourLeft }) => {
+    if (isRightMix(customer.order, ingredients))
+      return { serveTimeLeft: getServeSeconds(happyHourLeft > 0) };
+    const Bar = addDrink(placeGirls.Bar, customer.seat);
+    return {
+      happyHourCombo: 0,
+      placeGirls: { ...placeGirls, Bar },
+      customer: createCustomer(Bar, savedGirls, achievements, happyHourLeft > 0),
+    };
+  });
 
 /** Spends money and interest to buy her a drink, giving back patience up to her max. Doesn't check if it's affordable. */
 export const buyDrink = () => {
@@ -185,7 +205,11 @@ export const doTensionAction = (action: TensionAction) => {
     setMeeting({ patienceSpent: maxPatience, failedActions: [...failedActions, action.name] });
     return;
   }
-  setMeeting({ patienceSpent: patienceSpent + cost, usedActions: [...usedActions, action.name] });
+  setMeeting({
+    patienceSpent: patienceSpent + cost,
+    usedActions: [...usedActions, action.name],
+    lastAction: action.name,
+  });
   if (action.achievement && girl.dislikes.includes(action.stat))
     earnAchievements([action.achievement]);
   if (action.name === "Ask for her number") saveGirl(girl);
@@ -209,6 +233,17 @@ export const startSet = (plates: number[]) =>
     nextRepIn: REP_SECONDS,
   });
 
+/** Spends all your energy on a happy hour, longer with more energy and bartending. Gains fatigue like lifting does. Replaces the customer, cancelling any serve. Doesn't check if one is on or if you're lifting. */
+export const startHappyHour = () =>
+  setPlayer(({ achievements, bartending, energy, fatigue, placeGirls, savedGirls, stamina }) => ({
+    customer: createCustomer(placeGirls.Bar, savedGirls, achievements, true),
+    serveTimeLeft: 0,
+    happyHourLeft: getHappyHourSeconds(energy, bartending),
+    happyHourCombo: 0,
+    energy: 0,
+    fatigue: fatigue + energy * getFatiguePerEnergy(stamina),
+  }));
+
 /** Ends the meeting, pays out determination and unlocks the You tab. */
 export const endMeeting = () => {
   const { peakInterest } = useMeetingStore.getState();
@@ -223,13 +258,28 @@ export const endMeeting = () => {
 /** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. A customer who leaves the bar is replaced, as if you got her drink wrong. */
 export const tick = (seconds: number) => {
   setPlayer((state) => {
-    const { achievements, advertising, customer, playerScores, records, savedGirls, stats } = state;
-    const feats = getFeatMultiplier(records);
+    const {
+      achievements,
+      advertising,
+      customer,
+      happyHourLeft,
+      happyHourRecord,
+      playerScores,
+      records,
+      savedGirls,
+      stats,
+    } = state;
+    const feats = {
+      Fitness: getFeatMultiplier(records),
+      Charm: getCharmMultiplier(happyHourRecord),
+    };
     const meeting = useMeetingStore.getState();
     // Checked before arrivals, which can take her seat.
     const customerLeft =
       customer.seat !== undefined &&
-      !state.placeGirls.Bar.some(({ seat, leaveIn }) => seat === customer.seat && leaveIn > seconds);
+      !state.placeGirls.Bar.some(
+        ({ seat, leaveIn }) => seat === customer.seat && leaveIn > seconds,
+      );
     const placeGirls = { ...state.placeGirls };
     const nextGirlIn = { ...state.nextGirlIn };
     // Each place runs after the ones before it, so its arrivals see their new girls.
@@ -253,8 +303,13 @@ export const tick = (seconds: number) => {
     return {
       placeGirls,
       nextGirlIn,
-      playerScores: mapValues(playerScores, (score) => Math.max(0, score - getPlayerScoreDecay(achievements) * seconds)),
-      ...(customerLeft && { customer: createCustomer(placeGirls.Bar, achievements), serveTimeLeft: 0 }),
+      playerScores: mapValues(playerScores, (score) =>
+        Math.max(0, score - getPlayerScoreDecay(achievements) * seconds),
+      ),
+      ...(customerLeft && {
+        customer: createCustomer(placeGirls.Bar, savedGirls, achievements, happyHourLeft > 0),
+        serveTimeLeft: 0,
+      }),
     };
   });
   setPlayer((state) => {
@@ -275,21 +330,58 @@ export const tick = (seconds: number) => {
   });
 
   if (usePlayerStore.getState().hasJob) {
-    setPlayer(({ achievements, placeGirls, customer, money, savedGirls, serveTimeLeft, stats }) => {
+    setPlayer((state) => {
+      const {
+        achievements,
+        bartending,
+        bartendingExp,
+        happyHourLeft,
+        happyHourCombo,
+        happyHourRecord,
+        placeGirls,
+        customer,
+        money,
+        savedGirls,
+        serveTimeLeft,
+        stats,
+      } = state;
       const served = serveTimeLeft > 0 && serveTimeLeft <= seconds;
       const { order, seat } = customer;
-      const impressed =
-        served &&
-        order.name !== "Beer" &&
-        impressBarGirl(placeGirls.Bar, savedGirls, seat, stats.Charm);
+      const happyHour = happyHourLeft > 0;
+      const nextHappyHourLeft = Math.max(0, happyHourLeft - seconds);
+      const combo =
+        served && happyHour ? happyHourCombo + order.ingredients.length : happyHourCombo;
+      const happyHourState = {
+        happyHourLeft: nextHappyHourLeft,
+        happyHourCombo: combo,
+        happyHourRecord:
+          happyHour && nextHappyHourLeft === 0 ? Math.max(happyHourRecord, combo) : happyHourRecord,
+      };
+      if (!served) {
+        return { serveTimeLeft: Math.max(0, serveTimeLeft - seconds), ...happyHourState };
+      }
+      const impressed = impressBarGirl(
+        placeGirls.Bar,
+        savedGirls,
+        seat,
+        order.rolls,
+        stats.Charm,
+        getCharmMultiplier(happyHourRecord),
+      );
+      const Bar = addDrink(impressed.slots, seat);
+      const [newBartending, newBartendingExp] = addExp(
+        bartending,
+        bartendingExp + (happyHour ? getDrinkExp(order.points, combo) : 0),
+      );
       return {
-        serveTimeLeft: Math.max(0, serveTimeLeft - seconds),
-        money: served ? money + getTip(stats.Charm) * order.value : money,
-        customer: served ? createCustomer(placeGirls.Bar, achievements) : customer,
-        ...(impressed && {
-          placeGirls: { ...placeGirls, Bar: impressed.slots },
-          savedGirls: impressed.savedGirls,
-        }),
+        serveTimeLeft: 0,
+        ...happyHourState,
+        bartending: newBartending,
+        bartendingExp: newBartendingExp,
+        money: money + getTip(stats.Charm) * order.value * (happyHour ? HAPPY_HOUR_TIPS : 1),
+        customer: createCustomer(Bar, impressed.savedGirls, achievements, happyHour),
+        placeGirls: { ...placeGirls, Bar },
+        savedGirls: impressed.savedGirls,
       };
     });
   }

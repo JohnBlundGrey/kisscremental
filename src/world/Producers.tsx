@@ -38,8 +38,8 @@ export const Producers = () => {
             content={`+${format(production[index])} ${index === 0 ? "interest" : PRODUCERS[index - 1].name.toLowerCase()}/s`}
           >
             <span>
-              {name} x{getAscensionMultiplier(index, ascension, stats).toFixed(2)}:{" "}
-              {format(amount)} ({bought} bought)
+              {name} x{getAscensionMultiplier(index, ascension, stats).toFixed(2)}: {format(amount)}{" "}
+              ({bought} bought)
             </span>
           </Tooltip>
           <div className="flex gap-2">
