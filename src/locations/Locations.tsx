@@ -19,15 +19,12 @@ export const Locations = () => {
       {hasJob ? (
         <>
           <p>
-            Working at the bar: +{getTip(stats.Charm).toFixed(1)} money per
-            beer, charm levels cost 1 less
+            Working at the bar: +{getTip(stats.Charm).toFixed(1)} money per beer, charm levels cost
+            1 less
           </p>
           <button
             className={buttonClass}
-            disabled={
-              stats.Charm < ADVERTISING_CHARM ||
-              money < getAdvertisingPrice(advertising)
-            }
+            disabled={stats.Charm < ADVERTISING_CHARM || money < getAdvertisingPrice(advertising)}
             onClick={buyAdvertising}
           >
             Advertising {advertising}: girls arrive every{" "}
@@ -39,11 +36,7 @@ export const Locations = () => {
           </button>
         </>
       ) : (
-        <button
-          className={buttonClass}
-          disabled={stats.Charm < JOB_CHARM}
-          onClick={takeJob}
-        >
+        <button className={buttonClass} disabled={stats.Charm < JOB_CHARM} onClick={takeJob}>
           Ask for a job ({JOB_CHARM} charm)
         </button>
       )}

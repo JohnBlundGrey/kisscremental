@@ -20,13 +20,22 @@ export const usePlayerStore = create(
       hasJob: false,
       money: 0,
       advertising: 0,
-      customer: createCustomer([], []),
+      customer: createCustomer([], {}, [], false),
       /** Seconds left serving the customer. 0 means they're waiting to be served. */
       serveTimeLeft: 0,
+      bartending: 0,
+      /** Exp toward the next bartending level. */
+      bartendingExp: 0,
+      /** Seconds left of happy hour. 0 means it's not on. */
+      happyHourLeft: 0,
+      /** Ingredients in drinks served right in a row in the current or last happy hour. A wrong mix resets it. */
+      happyHourCombo: 0,
+      /** Highest combo held at the end of a happy hour. */
+      happyHourRecord: 0,
       /** Girls at each place. Places fill up before they're unlocked. */
       placeGirls: {
-        Bar: addGirl([], { girl: generateGirl(STARTING_STATS, 1, "Bar") }, "Bar", {}),
-        Gym: addGirl([], { girl: generateGirl(STARTING_STATS, 1, "Gym") }, "Gym", {}),
+        Bar: addGirl([], { girl: generateGirl(STARTING_STATS, {}, "Bar") }, "Bar", {}),
+        Gym: addGirl([], { girl: generateGirl(STARTING_STATS, {}, "Gym") }, "Gym", {}),
       },
       /** Seconds until the next girl arrives at each place. */
       nextGirlIn: {
@@ -67,9 +76,7 @@ export const usePlayerStore = create(
       version: 1,
       /** Fills in anything missing from old saves, such as new stats. Saved lists replace the initial ones. */
       merge: (saved, initial) =>
-        mergeWith({}, initial, saved, (_, value) =>
-          Array.isArray(value) ? value : undefined,
-        ),
+        mergeWith({}, initial, saved, (_, value) => (Array.isArray(value) ? value : undefined)),
     },
   ),
 );

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { usePlayerStore } from "./store/playerStore";
-import { getProfileImage } from "./world/images";
+import { getPickedImage } from "./world/images";
 
 const APPS = ["Contacts"] as const;
 
@@ -25,7 +25,7 @@ const Contacts = ({
           <div className="flex items-start gap-2 border-b border-neutral-300 p-2">
             <img
               className="h-30 w-20 rounded object-cover object-top"
-              src={getProfileImage(girl)}
+              src={getPickedImage(girl)}
               alt=""
             />
             <div>
@@ -48,7 +48,7 @@ const Contacts = ({
             >
               <img
                 className="size-8 rounded object-cover object-top"
-                src={getProfileImage(girl)}
+                src={getPickedImage(girl)}
                 alt=""
               />
               <span className="font-bold">{girl.name}</span>

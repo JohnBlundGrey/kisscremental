@@ -42,7 +42,8 @@ const getRepCost = (weight: number, strength: number, stamina: number, energy: n
       START_WEIGHT) *
   (1 - STRENGTH_CUT) ** strength;
 
-const getFatiguePerEnergy = (stamina: number) =>
+/** Fatigue gained per energy spent. Less from the stamina milestone. */
+export const getFatiguePerEnergy = (stamina: number) =>
   FATIGUE_PER_ENERGY * (stamina >= STAMINA_MILESTONE ? 1 - MILESTONE_FATIGUE_CUT : 1);
 
 /** Records in kg per +1 to the feat multiplier. */
@@ -86,7 +87,8 @@ const getStaminaScore = (weight: number, reps: number) =>
 const getLevelExp = (level: number) =>
   EXP_BASE * EXP_GROWTH ** level * DECADE_MULTIPLIER ** Math.floor(level / 10);
 
-const addExp = (startLevel: number, exp: number) => {
+/** Level and leftover exp after adding exp at a level, on the same curve as strength and stamina. */
+export const addExp = (startLevel: number, exp: number) => {
   let level = startLevel;
   let rest = exp;
   while (rest >= getLevelExp(level)) {
@@ -108,15 +110,20 @@ type Training = {
   reps: number;
   nextRepIn: number;
   records: number[];
+  happyHourLeft: number;
 };
 
-/** Advances training. A set does a rep every `REP_SECONDS` until max reps or out of energy, then pays out strength and stamina exp. Energy only refills between sets. Fatigue grows with energy spent and always wears off. */
+/** Advances training. A set does a rep every `REP_SECONDS` until max reps or out of energy, then pays out strength and stamina exp. Energy only refills between sets, and not during happy hour. Fatigue grows with energy spent and always wears off. */
 export const passTrainingTime = (state: Training, seconds: number) => {
   const { strength, strengthExp, stamina, staminaExp, energy, liftPlates, reps } = state;
   const liftWeight = getLiftWeight(liftPlates);
   const fatigue = Math.max(0, state.fatigue - FATIGUE_RECOVERY_PER_SECOND * seconds);
   if (!state.lifting) {
-    return { fatigue, energy: Math.min(getMaxEnergy(fatigue), energy + REFILL_PER_SECOND * seconds) };
+    if (state.happyHourLeft > 0) return { fatigue };
+    return {
+      fatigue,
+      energy: Math.min(getMaxEnergy(fatigue), energy + REFILL_PER_SECOND * seconds),
+    };
   }
   const nextRepIn = state.nextRepIn - seconds;
   if (nextRepIn > 0) return { fatigue, nextRepIn };
@@ -129,8 +136,14 @@ export const passTrainingTime = (state: Training, seconds: number) => {
       nextRepIn: nextRepIn + REP_SECONDS,
     };
   }
-  const [newStrength, newStrengthExp] = addExp(strength, strengthExp + getStrengthScore(liftPlates, reps));
-  const [newStamina, newStaminaExp] = addExp(stamina, staminaExp + getStaminaScore(liftWeight, reps));
+  const [newStrength, newStrengthExp] = addExp(
+    strength,
+    strengthExp + getStrengthScore(liftPlates, reps),
+  );
+  const [newStamina, newStaminaExp] = addExp(
+    stamina,
+    staminaExp + getStaminaScore(liftWeight, reps),
+  );
   return {
     fatigue,
     lifting: false,

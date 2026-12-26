@@ -9,29 +9,54 @@ const IMAGES = import.meta.glob<string>("../images/*/*/*.jpeg", {
 /** Pace changes needed to reach each meeting image. */
 const STAGE_PACE_CHANGES = [0, 1, 3];
 
-const getFolder = ({ archetype, hairColor }: Girl) =>
-  `../images/${archetype.toLowerCase()}/${hairColor.toLowerCase()}`;
+const getFolders = ({ archetype, hairColor }: Girl) =>
+  [archetype.toLowerCase(), "normal"].map(
+    (folder) => `../images/${folder}/${hairColor.toLowerCase()}`,
+  );
 
-/** Image of a girl after the given number of pace changes. Falls back to earlier stages if an image is missing. */
-export const getGirlImage = (girl: Girl, paceChanges: number) => {
-  const stage = STAGE_PACE_CHANGES.findLastIndex((needed) => paceChanges >= needed);
-  return range(stage, -1)
-    .map((s) => IMAGES[`${getFolder(girl)}/meeting${s}.jpeg`])
+/** First image found for the names, like "meeting2", in her folder, then the normal girl's. Each index counts down to 0; no index means 0. */
+const findImage = (girl: Girl, names: string[]) =>
+  getFolders(girl)
+    .flatMap((folder) =>
+      names.flatMap((name) => {
+        const [, base, index] = name.match(/^(.*?)(\d*)$/)!;
+        return range(Number(index), -1).map((i) => IMAGES[`${folder}/${base}${i}.jpeg`]);
+      }),
+    )
     .find(Boolean);
+
+/** Image of a girl after the given number of pace changes, or after her last action if it has one. */
+export const getGirlImage = (girl: Girl, paceChanges: number, lastAction?: string) =>
+  findImage(
+    girl,
+    (lastAction && ACTION_IMAGES[lastAction]) || [
+      `meeting${STAGE_PACE_CHANGES.findLastIndex((needed) => paceChanges >= needed)}`,
+    ],
+  );
+
+/** Files to look for in each situation, in order. */
+const IMAGE_KEYS = {
+  profile: ["profile", "meeting2"],
+  gym: ["gym", "meeting"],
+  hug: ["hug"],
+} satisfies Record<string, string[]>;
+
+/** Files to show after each tension action that has an image. */
+const ACTION_IMAGES: Partial<Record<string, string[]>> = {
+  Hug: IMAGE_KEYS.hug,
+  "Ask for her number": IMAGE_KEYS.profile,
 };
 
-/** Her profile image, or her last meeting image if she has none. */
-export const getProfileImage = (girl: Girl) =>
-  IMAGES[`${getFolder(girl)}/profile.jpeg`] ?? IMAGES[`${getFolder(girl)}/meeting2.jpeg`];
+/** The unlocked image she shows in your contacts. */
+export const getPickedImage = (girl: Girl) => findImage(girl, IMAGE_KEYS[girl.pickedImage]);
 
-/** Her gym image, or her first meeting image if she has none. */
-const getGymImage = (girl: Girl) =>
-  IMAGES[`${getFolder(girl)}/gym0.jpeg`] ?? getGirlImage(girl, 0);
+/** Her gym image. */
+const getGymImage = (girl: Girl) => findImage(girl, IMAGE_KEYS.gym);
 
-/** Her image at a place: her profile image if you've unlocked it, otherwise her gym image at the gym or her first meeting image. */
+/** Her image at a place: her picked image once she's in your contacts, otherwise her gym image at the gym or her first meeting image. */
 export const getPlaceImage = (girl: Girl, place: Place) =>
   girl.images.profile
-    ? getProfileImage(girl)
+    ? getPickedImage(girl)
     : place === "Gym"
       ? getGymImage(girl)
       : getGirlImage(girl, 0);
