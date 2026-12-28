@@ -1,10 +1,12 @@
+import { setSpeed } from "./game/actions";
+import { SPEEDS } from "./game/timeBank";
 import { getMaxEnergy, MAX_ENERGY } from "./game/training";
 import { usePlayerStore } from "./store/playerStore";
 import { format } from "./world/format";
 
-/** The player's key stats for the left column, or a row under the tabs on small screens: money, and energy with fatigue in red from the right. */
+/** The player's key stats for the left column, or a row under the tabs on small screens: money, energy with fatigue in red from the right, and the time bank with its speed buttons. */
 export const KeyStats = () => {
-  const { money, energy, fatigue } = usePlayerStore();
+  const { money, energy, fatigue, timeBank, speed } = usePlayerStore();
 
   return (
     <div className="flex flex-col gap-2 px-3 max-md:order-last max-md:w-full max-md:flex-row max-md:items-center max-md:gap-4">
@@ -22,6 +24,26 @@ export const KeyStats = () => {
           />
         </div>
       </label>
+      <div>
+        Time bank: {Math.floor(timeBank / 60)}:{String(Math.floor(timeBank % 60)).padStart(2, "0")}
+        <div
+          className="flex w-fit overflow-hidden rounded border border-(--accent-border)"
+          role="radiogroup"
+        >
+          {SPEEDS.map((option) => (
+            <button
+              key={option}
+              className={`px-3 py-1 enabled:cursor-pointer disabled:opacity-40 ${speed === option ? "bg-(--accent) text-white" : ""}`}
+              role="radio"
+              aria-checked={speed === option}
+              disabled={option > 1 && timeBank === 0}
+              onClick={() => setSpeed(option)}
+            >
+              x{option}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

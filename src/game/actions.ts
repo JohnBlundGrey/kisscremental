@@ -45,6 +45,7 @@ import {
 } from "./producers";
 import { getLevelCost } from "./stats";
 import { getTensionRate, rollActionPatience, type TensionAction } from "./tension";
+import { BANK_CAP, BANK_RATE, getBankedSeconds } from "./timeBank";
 import {
   addExp,
   getFatiguePerEnergy,
@@ -71,9 +72,11 @@ const getMeetingGirl = () =>
 export const approachGirl = (place: Place, index: number) => {
   const { placeGirls, playerScores, savedGirls, stats } = usePlayerStore.getState();
   const slot = placeGirls[place][index];
+  const keptActions = slot.girlId === undefined ? [] : ["Ask for her number"];
   setMeeting({
     ...createMeeting(slot, place, savedGirls, stats, playerScores[place]),
-    usedActions: slot.girlId === undefined ? [] : ["Ask for her number"],
+    usedActions: keptActions,
+    keptActions,
   });
   setPlayer({
     determination: 0,
@@ -255,8 +258,22 @@ export const endMeeting = () => {
   }));
 };
 
-/** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. A customer who leaves the bar is replaced, as if you got her drink wrong. */
+/** Adds seconds spent away to the time bank at `BANK_RATE`, up to `BANK_CAP`. */
+export const bankTime = (seconds: number) =>
+  setPlayer(({ timeBank }) => ({
+    timeBank: Math.min(BANK_CAP, timeBank + seconds * BANK_RATE),
+    lastSeen: Date.now(),
+  }));
+
+/** Sets how fast waiting passes, spending the time bank. Takes one of `SPEEDS`. */
+export const setSpeed = (speed: number) => setPlayer({ speed });
+
+/** Advances the game by the given time. Runs the bar and the gym, training, serves the customer and runs the meeting. A customer who leaves the bar is replaced, as if you got her drink wrong. Above speed 1, things you wait for run faster and spend the time bank, and the speed drops back to 1 when it runs out. */
 export const tick = (seconds: number) => {
+  const { speed, timeBank } = usePlayerStore.getState();
+  const banked = getBankedSeconds(seconds, speed, timeBank);
+  const waitSeconds = seconds + banked;
+  if (speed > 1) setPlayer({ timeBank: timeBank - banked, speed: timeBank > banked ? speed : 1 });
   setPlayer((state) => {
     const {
       achievements,
@@ -278,7 +295,7 @@ export const tick = (seconds: number) => {
     const customerLeft =
       customer.seat !== undefined &&
       !state.placeGirls.Bar.some(
-        ({ seat, leaveIn }) => seat === customer.seat && leaveIn > seconds,
+        ({ seat, leaveIn }) => seat === customer.seat && leaveIn > waitSeconds,
       );
     const placeGirls = { ...state.placeGirls };
     const nextGirlIn = { ...state.nextGirlIn };
@@ -293,7 +310,7 @@ export const tick = (seconds: number) => {
         placeGirls[place],
         savedGirls,
         nextGirlIn[place],
-        seconds,
+        waitSeconds,
         getArrivalSeconds(place, advertising),
         () => pickArrival(generateGirl(stats, feats, place), savedGirls, present),
       );
@@ -301,10 +318,11 @@ export const tick = (seconds: number) => {
       nextGirlIn[place] = passed.nextGirlIn;
     }
     return {
+      lastSeen: Date.now(),
       placeGirls,
       nextGirlIn,
       playerScores: mapValues(playerScores, (score) =>
-        Math.max(0, score - getPlayerScoreDecay(achievements) * seconds),
+        Math.max(0, score - getPlayerScoreDecay(achievements) * waitSeconds),
       ),
       ...(customerLeft && {
         customer: createCustomer(placeGirls.Bar, savedGirls, achievements, happyHourLeft > 0),
@@ -313,7 +331,7 @@ export const tick = (seconds: number) => {
     };
   });
   setPlayer((state) => {
-    const training = passTrainingTime(state, seconds);
+    const training = passTrainingTime(state, seconds, waitSeconds);
     if (!state.lifting || training.lifting !== false) return training;
     const impressed = impressGymGirls(
       state.placeGirls.Gym,
@@ -399,13 +417,13 @@ export const tick = (seconds: number) => {
     paceChanges,
     unlockedProducers,
     tension,
-  ).map((perSecond) => perSecond * seconds);
+  ).map((perSecond) => perSecond * waitSeconds);
   const interest = state.interest + produced[0];
   setMeeting({
     interest,
     peakInterest: Math.max(state.peakInterest, interest),
     tension:
-      tension + getTensionRate(usedActions, stats, girl, achievements, paceChanges) * seconds,
+      tension + getTensionRate(usedActions, stats, girl, achievements, paceChanges) * waitSeconds,
     producers: producers.map(({ amount, bought, ascension }, index) => ({
       amount: amount + (produced[index + 1] ?? 0),
       bought,

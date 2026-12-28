@@ -113,16 +113,16 @@ type Training = {
   happyHourLeft: number;
 };
 
-/** Advances training. A set does a rep every `REP_SECONDS` until max reps or out of energy, then pays out strength and stamina exp. Energy only refills between sets, and not during happy hour. Fatigue grows with energy spent and always wears off. */
-export const passTrainingTime = (state: Training, seconds: number) => {
+/** Advances training. A set does a rep every `REP_SECONDS` until max reps or out of energy, then pays out strength and stamina exp. Energy only refills between sets, and not during happy hour. Fatigue grows with energy spent and always wears off. Recovery and refill run on `waitSeconds`, which the time bank can speed up. */
+export const passTrainingTime = (state: Training, seconds: number, waitSeconds: number) => {
   const { strength, strengthExp, stamina, staminaExp, energy, liftPlates, reps } = state;
   const liftWeight = getLiftWeight(liftPlates);
-  const fatigue = Math.max(0, state.fatigue - FATIGUE_RECOVERY_PER_SECOND * seconds);
+  const fatigue = Math.max(0, state.fatigue - FATIGUE_RECOVERY_PER_SECOND * waitSeconds);
   if (!state.lifting) {
     if (state.happyHourLeft > 0) return { fatigue };
     return {
       fatigue,
-      energy: Math.min(getMaxEnergy(fatigue), energy + REFILL_PER_SECOND * seconds),
+      energy: Math.min(getMaxEnergy(fatigue), energy + REFILL_PER_SECOND * waitSeconds),
     };
   }
   const nextRepIn = state.nextRepIn - seconds;

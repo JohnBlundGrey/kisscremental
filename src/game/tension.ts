@@ -14,12 +14,14 @@ export type TensionAction = {
   tension: number;
   /** Tension needed before she allows it. */
   requiredTension: number;
-  /** What happens when you do it. */
-  text: string;
-  /** What happens when you do it and she likes its stat. */
-  likedText: string;
-  /** What happens when it costs more patience than she has left. */
-  failText: string;
+  /** What you do. */
+  action: string;
+  /** How she reacts. */
+  reaction: string;
+  /** How she reacts if she likes its stat. */
+  likedReaction: string;
+  /** How she reacts when it costs more patience than she has left. */
+  failReaction: string;
   /** Earned by doing it with a girl who dislikes its stat. Gives the liked bonus with every girl. */
   achievement?: AchievementName;
 };
@@ -32,11 +34,11 @@ export const TENSION_ACTIONS = [
     patience: 500,
     tension: 0.1,
     requiredTension: 0,
-    text: "You tell her she must be tired from running through your mind all day. She groans and rolls her eyes, but the smile stays.",
-    likedText:
-      "You tell her she must be tired from running through your mind all day. She laughs and fires back that you must be tired too, after all that rehearsing.",
-    failText:
-      "You tell her she must be tired from running through your mind all day. She stares at you until the silence gets heavy, then looks away.",
+    action: "You tell her she must be tired from running through your mind all day.",
+    reaction: "She groans and rolls her eyes, but the smile stays.",
+    likedReaction:
+      "She laughs and fires back that you must be tired too, after all that rehearsing.",
+    failReaction: "She stares at you until the silence gets heavy, then looks away.",
     achievement: "Tough Crowd",
   },
   {
@@ -45,10 +47,12 @@ export const TENSION_ACTIONS = [
     patience: 100_000,
     tension: 50,
     requiredTension: 5_000,
-    text: "You pull her into a hug. She stiffens for a second, then leans in and holds on a little longer than she needs to.",
-    likedText:
-      "You pull her into a hug. She wraps her arms around you right away and rests her head against your shoulder.",
-    failText: "You pull her into a hug. She goes stiff and pats your back twice until you let go.",
+    action: "You pull her into a hug.",
+    reaction:
+      "She stiffens for a second, then leans in and holds on a little longer than she needs to.",
+    likedReaction:
+      "She wraps her arms around you right away and rests her head against your shoulder.",
+    failReaction: "She goes stiff and pats your back twice until you let go.",
     achievement: "Ice Breaker",
   },
   {
@@ -57,11 +61,10 @@ export const TENSION_ACTIONS = [
     patience: 312_500_000,
     tension: 500,
     requiredTension: 50_000_000,
-    text: "You ask for her number. She hesitates, then takes your phone and types it in.",
-    likedText:
-      "You ask for her number. She grins, types it into your phone and texts herself so she has yours too.",
-    failText:
-      "You ask for her number. She smiles politely and says she doesn't really give it out.",
+    action: "You ask for her number.",
+    reaction: "She hesitates, then takes your phone and types it in.",
+    likedReaction: "She grins, types it into your phone and texts herself so she has yours too.",
+    failReaction: "She smiles politely and says she doesn't really give it out.",
   },
 ] satisfies TensionAction[];
 

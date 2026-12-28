@@ -4,22 +4,40 @@ import { getPace, getPaceGoal, PACE_PRODUCER } from "../game/pace";
 import { BUY_MODES, getRevealedCount, getVisibleCount, PRODUCERS } from "../game/producers";
 import { STATS } from "../game/girls";
 import { getAttraction, getLevelCost } from "../game/stats";
+import { getTensionRate } from "../game/tension";
 import { useMeetingGirl, useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { buttonClass } from "../styles";
 import { Tooltip } from "../Tooltip";
-import { format, formatPrice } from "./format";
+import { format, formatPrice, formatRate } from "./format";
 import { getGirlImage } from "./images";
 import { Producers } from "./Producers";
-import { Tension } from "./Tension";
+import { TensionActions, TensionBoost, TensionThread } from "./Tension";
 
 /** The current meeting: the girl, patience, interest, producers and the meeting's actions. The end button's border glows green once the meeting pays enough determination for a level. */
 export const Meeting = () => {
   const girl = useMeetingGirl();
-  const { interest, peakInterest, patienceSpent, producers, paceChanges, drinks, lastAction } =
-    useMeetingStore();
-  const { buyMode, hasJob, money, stats, strength, unlockedProducers, unlockedStats, youUnlocked } =
-    usePlayerStore();
+  const {
+    interest,
+    peakInterest,
+    patienceSpent,
+    producers,
+    paceChanges,
+    drinks,
+    lastAction,
+    keptActions,
+  } = useMeetingStore();
+  const {
+    achievements,
+    buyMode,
+    hasJob,
+    money,
+    stats,
+    strength,
+    unlockedProducers,
+    unlockedStats,
+    youUnlocked,
+  } = usePlayerStore();
   const maxPatience = getMaxPatience(stats, girl);
   const determination = getDetermination(peakInterest, girl);
   const canLevelUp = STATS.slice(0, unlockedStats).some(
@@ -29,13 +47,13 @@ export const Meeting = () => {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 p-6">
-      <section className="flex gap-4">
+      <section className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 sm:h-72 sm:grid-rows-[auto_1fr]">
         <img
-          className="h-72 w-48 rounded border border-(--border)"
+          className="h-72 w-48 rounded border border-(--border) sm:row-span-2"
           src={getGirlImage(girl, paceChanges, lastAction)}
           alt={girl.name}
         />
-        <div>
+        <header>
           <h2 className="text-(--text-h)">
             {girl.name}, {girl.age}
           </h2>
@@ -45,18 +63,31 @@ export const Meeting = () => {
           <Tooltip content="Her average impression of your stats. Her interests count twice.">
             <p>Attraction: {getAttraction(stats, girl).toFixed(1)}%</p>
           </Tooltip>
-          {hasJob && (
-            <button
-              className={`${buttonClass} mt-2`}
-              disabled={
-                money < DRINK_PRICE || interest < getDrinkInterest(drinks) || patienceSpent === 0
-              }
-              onClick={buyDrink}
-            >
-              Buy her a drink (${DRINK_PRICE}, {formatPrice(getDrinkInterest(drinks))} interest)
-            </button>
+          {keptActions.includes("Ask for her number") && (
+            <p>
+              You have her number (+
+              {formatRate(
+                getTensionRate(["Ask for her number"], stats, girl, achievements, paceChanges),
+              )}{" "}
+              tension/s)
+            </p>
           )}
-        </div>
+        </header>
+        <TensionThread />
+      </section>
+      <section className="flex flex-wrap gap-2">
+        {hasJob && (
+          <button
+            className={buttonClass}
+            disabled={
+              money < DRINK_PRICE || interest < getDrinkInterest(drinks) || patienceSpent === 0
+            }
+            onClick={buyDrink}
+          >
+            Buy her a drink (${DRINK_PRICE}, {formatPrice(getDrinkInterest(drinks))} interest)
+          </button>
+        )}
+        <TensionActions />
       </section>
       <label>
         Patience: {maxPatience - patienceSpent}/{maxPatience}
@@ -71,7 +102,7 @@ export const Meeting = () => {
         Interest: {format(interest)}
         {youUnlocked && ` (peak ${format(peakInterest)}) +${determination} determination`}
       </p>
-      <Tension />
+      <TensionBoost />
       {paceChanges > 0 && <p>Pace: x{getPace(paceChanges)}</p>}
       <Producers />
       {nextProducer &&

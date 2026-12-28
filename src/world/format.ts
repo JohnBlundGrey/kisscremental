@@ -20,3 +20,16 @@ export const format = createFormat("floor");
 
 /** Formats a number for display, rounded up. Use it for prices and goals. */
 export const formatPrice = createFormat("ceil");
+
+const decimal = new Intl.NumberFormat("en", { maximumSignificantDigits: 3, roundingMode: "floor" });
+const tiny = new Intl.NumberFormat("en", {
+  notation: "scientific",
+  maximumSignificantDigits: 3,
+  roundingMode: "floor",
+});
+
+/** Formats a rate for display, keeping decimals so tiny rates don't show as 0. */
+export const formatRate = (value: number) => {
+  if (value >= 1000) return format(value);
+  return value > 0 && value < 0.01 ? tiny.format(value).toLowerCase() : decimal.format(value);
+};

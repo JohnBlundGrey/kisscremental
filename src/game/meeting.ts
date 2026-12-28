@@ -69,6 +69,8 @@ export const createMeeting = (
   drinks: 0,
   tension: 0,
   usedActions: [] as string[],
+  /** Used actions carried over from earlier meetings, like getting her number. */
+  keptActions: [] as string[],
   failedActions: [] as string[],
   /** Last tension action done since the last pace change. */
   lastAction: undefined as string | undefined,

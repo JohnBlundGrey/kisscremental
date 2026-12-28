@@ -69,6 +69,12 @@ export const usePlayerStore = create(
       determination: 0,
       buyMode: "1",
       stats: STARTING_STATS,
+      /** Seconds saved up from time away, spent to speed up waiting. */
+      timeBank: 0,
+      /** How fast waiting passes while the time bank lasts. One of `SPEEDS`. */
+      speed: 1,
+      /** When the game last ticked or banked time, in milliseconds since 1970. */
+      lastSeen: Date.now(),
     }),
     {
       name: "kiss-incremental-player",
