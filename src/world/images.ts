@@ -47,6 +47,9 @@ const ACTION_IMAGES: Partial<Record<string, string[]>> = {
   "Ask for her number": IMAGE_KEYS.profile,
 };
 
+/** Her image for a phone message's image key. */
+export const getMessageImage = (girl: Girl, image: string) => findImage(girl, [image]);
+
 /** The unlocked image she shows in your contacts. */
 export const getPickedImage = (girl: Girl) => findImage(girl, IMAGE_KEYS[girl.pickedImage]);
 

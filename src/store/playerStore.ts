@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import { ACHIEVEMENTS } from "../game/achievements";
 import { generateGirl, type Girl } from "../game/girls";
 import { addGirl, createCustomer, PLACE_SETTINGS } from "../game/locations";
+import type { Chat } from "../game/messages";
 import { MAX_ENERGY, RECORD_REPS } from "../game/training";
 const STARTING_STATS = { Fitness: 0, Charm: 0, Creativity: 0, Intelligence: 0 };
 
@@ -62,6 +63,8 @@ export const usePlayerStore = create(
       records: RECORD_REPS.map(() => 0),
       /** Girls whose number you got by their id, in the order you got them. */
       savedGirls: {} as Record<string, Girl>,
+      /** Phone chat with each saved girl by her id. Missing until a meeting ends after you saved her. */
+      chats: {} as Record<string, Chat>,
       /** Player score at each place. */
       playerScores: { Bar: 0, Gym: 0 },
       unlockedProducers: 3,
