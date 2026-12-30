@@ -58,10 +58,15 @@ export const Meeting = () => {
             {girl.name}, {girl.age}
           </h2>
           <p>{girl.hairColor} hair</p>
-          <p>Interested in {girl.interests.join(", ")}</p>
-          {girl.dislikes.length > 0 && <p>Dislikes {girl.dislikes.join(", ")}</p>}
-          <Tooltip content="Her average impression of your stats. Her interests count twice.">
-            <p>Attraction: {getAttraction(stats, girl).toFixed(1)}%</p>
+          <Tooltip
+            content={STATS.map((stat) => (
+              <p key={stat}>
+                {girl.interests.includes(stat) ? "♥ " : girl.dislikes.includes(stat) ? "✕ " : ""}
+                {stat}: {girl.impressions[stat].toFixed(1)}
+              </p>
+            ))}
+          >
+            <p>Attraction: {getAttraction(stats, girl).toFixed(1)}</p>
           </Tooltip>
           {keptActions.includes("Ask for her number") && (
             <p>

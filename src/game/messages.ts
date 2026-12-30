@@ -29,5 +29,7 @@ export const sendChain = (chat = EMPTY_CHAT, girl: Girl, id: string) => {
 };
 
 /** Every saved girl's chat at the end of a meeting, with each chain whose trigger is met sent. */
-export const sendMeetingEndChains = (savedGirls: Record<string, Girl>, chats: Record<string, Chat>) =>
-  mapValues(savedGirls, (girl, id) => sendChain(chats[id], girl, "greeting"));
+export const sendMeetingEndChains = (
+  savedGirls: Record<string, Girl>,
+  chats: Record<string, Chat>,
+) => mapValues(savedGirls, (girl, id) => sendChain(chats[id], girl, "greeting"));

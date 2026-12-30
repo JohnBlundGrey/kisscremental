@@ -6,6 +6,7 @@ import {
   getAscensionMultiplier,
   getAscensionPatience,
   getBuyCount,
+  getFeats,
   getProduction,
   getVisibleCount,
   getTotalCost,
@@ -22,9 +23,17 @@ import { format, formatPrice } from "./format";
 export const Producers = () => {
   const girl = useMeetingGirl();
   const { interest, patienceSpent, producers, paceChanges, tension } = useMeetingStore();
-  const { buyMode, stats, unlockedProducers } = usePlayerStore();
+  const { buyMode, happyHourRecord, records, stats, unlockedProducers } = usePlayerStore();
   const patience = getMaxPatience(stats, girl) - patienceSpent;
-  const production = getProduction(producers, stats, girl, paceChanges, unlockedProducers, tension);
+  const production = getProduction(
+    producers,
+    stats,
+    girl,
+    paceChanges,
+    unlockedProducers,
+    tension,
+    getFeats(records, happyHourRecord),
+  );
   return PRODUCERS.slice(0, getVisibleCount(producers, unlockedProducers)).map(
     ({ name }, index) => {
       const { amount, bought, ascension } = producers[index];

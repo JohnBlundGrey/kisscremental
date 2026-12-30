@@ -74,23 +74,24 @@ const pickInterest = ({ interestWeights }: Archetype) => {
   return STATS.find((_, index) => (roll -= weights[index]) < 0) ?? STATS[0];
 };
 
-/** How fast rare impression bonuses get rarer. 1 makes each percent 40% as likely as the one before; higher makes the far end fall off faster. */
-const IMPRESSION_TAIL = 1.3;
+/** Chance of an impression bonus of at least 1. */
+const IMPRESSION_LUCK = 0.2;
+/** How fast rare impression bonuses get rarer. Higher makes the far end fall off faster: at 2 a bonus of 1.5 or more is about 2.7% and 2 or more about 1 in 600. */
+const IMPRESSION_TAIL = 2;
+/** Impression multiplier for a stat she dislikes. */
+const DISLIKED_IMPRESSION = 0.5;
 
-/** Rolls how impressed a girl is by a stat, in percent with one decimal. Levels raise it, with less effect the higher they get, and the chance of a bonus of at least k percent above that is 0.4^(k^`IMPRESSION_TAIL`). The result is multiplied by `feats`. */
-const rollImpression = (level: number, feats: number) =>
+/** Rolls how impressed a girl is by a stat, with one decimal. Levels raise it, with less effect the higher they get, and the chance of a bonus of at least k above that is `IMPRESSION_LUCK`^(k^`IMPRESSION_TAIL`). Multiplied by `DISLIKED_IMPRESSION` if she dislikes the stat. */
+const rollImpression = (level: number, disliked: boolean) =>
   Math.floor(
-    (level ** 0.7 / 3 + (Math.log(1 - Math.random()) / Math.log(0.4)) ** (1 / IMPRESSION_TAIL)) *
-      feats *
+    (level ** 0.6 / 2.5 +
+      (Math.log(1 - Math.random()) / Math.log(IMPRESSION_LUCK)) ** (1 / IMPRESSION_TAIL)) *
+      (disliked ? DISLIKED_IMPRESSION : 1) *
       10,
   ) / 10;
 
-/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. `feats` multiplies her impression of a stat, 1 if missing. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
-export const generateGirl = (
-  stats: Record<Stat, number>,
-  feats: Partial<Record<Stat, number>>,
-  place: Place,
-) => {
+/** Creates a random girl arriving at the place, interested in one stat, with her impression of each of your stats. A normal girl leans towards the place's favored stat and has no dislikes; other archetypes use their own weights and dislike one stat she isn't interested in. */
+export const generateGirl = (stats: Record<Stat, number>, place: Place) => {
   const archetype = rollArchetype(place);
   const favored = PLACE_FAVORED[place];
   const interest = archetype
@@ -99,14 +100,17 @@ export const generateGirl = (
       ? favored
       : sample(STATS);
   const others = without(STATS, interest);
+  const dislikes = archetype ? [others[random(others.length - 1)]] : [];
   return {
     name: sample(NAMES),
     age: random(18, 25),
     hairColor: sample(HAIR_COLORS),
     archetype: archetype?.name ?? "Normal",
     interests: [interest],
-    dislikes: archetype ? [others[random(others.length - 1)]] : [],
-    impressions: mapValues(stats, (level, stat) => rollImpression(level, feats[stat as Stat] ?? 1)),
+    dislikes,
+    impressions: mapValues(stats, (level, stat) =>
+      rollImpression(level, dislikes.includes(stat as Stat)),
+    ),
     /** Images of her you've unlocked. */
     images: {} as Partial<Record<UnlockableImage, boolean>>,
     /** Unlocked image she shows once she's in your contacts. */
@@ -151,11 +155,11 @@ export const getTier = ({ archetype }: Girl) =>
 export const getStayBonus = ({ archetype }: Girl) =>
   ARCHETYPES.find(({ name }) => name === archetype)?.stayBonus ?? 0;
 
-/** Rolls her impression of one of your stats again, multiplied by `feats`, and keeps the higher one. */
-export const impress = (girl: Girl, stat: Stat, level: number, feats: number) => ({
+/** Rolls her impression of one of your stats again and keeps the higher one. */
+export const impress = (girl: Girl, stat: Stat, level: number) => ({
   ...girl,
   impressions: {
     ...girl.impressions,
-    [stat]: Math.max(girl.impressions[stat], rollImpression(level, feats)),
+    [stat]: Math.max(girl.impressions[stat], rollImpression(level, girl.dislikes.includes(stat))),
   },
 });

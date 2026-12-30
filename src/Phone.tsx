@@ -79,16 +79,16 @@ const Chat = ({ girlId }: { girlId: string }) => {
     <>
       <div className="flex flex-1 flex-col gap-1 overflow-y-auto bg-white p-2 text-xs">
         {messages.slice(0, read).map((message, index) => (
-        <span
-          key={index}
-          className={`max-w-[80%] rounded-lg px-2 py-1 ${message.from === "her" ? "self-start bg-neutral-200" : "self-end bg-[#4a8fd8] text-white"}`}
-        >
-          {"text" in message ? (
-            message.text
-          ) : (
-            <img className="rounded" src={getMessageImage(girl, message.image)} alt="" />
-          )}
-        </span>
+          <span
+            key={index}
+            className={`max-w-[80%] rounded-lg px-2 py-1 ${message.from === "her" ? "self-start bg-neutral-200" : "self-end bg-[#4a8fd8] text-white"}`}
+          >
+            {"text" in message ? (
+              message.text
+            ) : (
+              <img className="rounded" src={getMessageImage(girl, message.image)} alt="" />
+            )}
+          </span>
         ))}
         {next?.from === "her" && (
           <span className="self-start text-neutral-400 italic">{girl.name} is typing…</span>

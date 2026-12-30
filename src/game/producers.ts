@@ -1,8 +1,10 @@
 import { range, sumBy } from "lodash-es";
+import { getCharmMultiplier } from "./bartending";
 import { type Girl, getTier, type Stat } from "./girls";
 import { getPace } from "./pace";
 import { getStatMultiplier, STAT_MILESTONES } from "./stats";
 import { getTensionBoost } from "./tension";
+import { getFeatMultiplier } from "./training";
 
 /** All producers, in order. Each makes the one before it. The first makes interest. `unlockCost` is the interest needed to permanently unlock it. */
 export const PRODUCERS = [
@@ -134,21 +136,33 @@ export const getBuyCount = (
     : Math.min(Number(buyMode), limit);
 };
 
+/** Each stat's feat multiplier on her impression's boost to production: fitness from your records, charm from your happy hour record. */
+export const getFeats = (records: number[], happyHourRecord: number) => ({
+  Fitness: getFeatMultiplier(records),
+  Charm: getCharmMultiplier(happyHourRecord),
+});
+
 /** Output per second of each instance. Fitness boosts every producer, charm only jokes, creativity only stories and intelligence only shared topics. */
-const getRate = (index: number, ascension: number, stats: Record<Stat, number>, girl: Girl) => {
+const getRate = (
+  index: number,
+  ascension: number,
+  stats: Record<Stat, number>,
+  girl: Girl,
+  feats: Partial<Record<Stat, number>>,
+) => {
   const stat = PRODUCER_STATS.at(index);
   return (
     PRODUCERS[index].rate *
     getAscensionMultiplier(index, ascension, stats) *
-    getStatMultiplier("Fitness", stats.Fitness, girl) *
-    (stat ? getStatMultiplier(stat, stats[stat], girl) : 1)
+    getStatMultiplier("Fitness", stats.Fitness, girl, feats.Fitness ?? 1) *
+    (stat ? getStatMultiplier(stat, stats[stat], girl, feats[stat] ?? 1) : 1)
   );
 };
 
 /** Output multiplier of every producer per tier. */
 const TIER_PRODUCTION = 0.05;
 
-/** Total output per second of each producer, in the same order as `PRODUCERS`. Producers that aren't visible give 0. Every producer is multiplied by `TIER_PRODUCTION` per tier and by her tension boost. */
+/** Total output per second of each producer, in the same order as `PRODUCERS`. Producers that aren't visible give 0. Every producer is multiplied by `TIER_PRODUCTION` per tier and by her tension boost. `feats` come from `getFeats`. */
 export const getProduction = (
   producers: Producers,
   stats: Record<Stat, number>,
@@ -156,11 +170,12 @@ export const getProduction = (
   paceChanges: number,
   unlockedProducers: number,
   tension: number,
+  feats: Partial<Record<Stat, number>>,
 ) =>
   producers.map(({ amount, ascension }, index) =>
     index < getVisibleCount(producers, unlockedProducers)
       ? amount *
-        getRate(index, ascension, stats, girl) *
+        getRate(index, ascension, stats, girl, feats) *
         getPace(paceChanges) *
         TIER_PRODUCTION ** getTier(girl) *
         getTensionBoost(tension)

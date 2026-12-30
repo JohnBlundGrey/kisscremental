@@ -35,8 +35,8 @@ export const usePlayerStore = create(
       happyHourRecord: 0,
       /** Girls at each place. Places fill up before they're unlocked. */
       placeGirls: {
-        Bar: addGirl([], { girl: generateGirl(STARTING_STATS, {}, "Bar") }, "Bar", {}),
-        Gym: addGirl([], { girl: generateGirl(STARTING_STATS, {}, "Gym") }, "Gym", {}),
+        Bar: addGirl([], { girl: generateGirl(STARTING_STATS, "Bar") }, "Bar", {}),
+        Gym: addGirl([], { girl: generateGirl(STARTING_STATS, "Gym") }, "Gym", {}),
       },
       /** Seconds until the next girl arrives at each place. */
       nextGirlIn: {

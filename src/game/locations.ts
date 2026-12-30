@@ -169,29 +169,27 @@ export const addDrink = (barGirls: SeatedGirl[], seat: number | undefined) =>
     barGirl.seat === seat ? { ...barGirl, drinks: barGirl.drinks + 1 } : barGirl,
   );
 
-/** Rolls the impression of your charm again the given number of times for the bar girl on `seat`, multiplied by `feats`, keeping the highest. Does nothing if the seat is empty. */
+/** Rolls the impression of your charm again the given number of times for the bar girl on `seat`, keeping the highest. Does nothing if the seat is empty. */
 export const impressBarGirl = (
   barGirls: SeatedGirl[],
   savedGirls: Record<string, Girl>,
   seat: number | undefined,
   rolls: number,
   charm: number,
-  feats: number,
 ) =>
   updateGirls(barGirls, savedGirls, (girl, barGirl) =>
     barGirl.seat === seat
-      ? range(rolls).reduce((impressed) => impress(impressed, "Charm", charm, feats), girl)
+      ? range(rolls).reduce((impressed) => impress(impressed, "Charm", charm), girl)
       : girl,
   );
 
-/** Rolls every gym girl's impression of your fitness again the given number of times, multiplied by `feats`, keeping the highest. */
+/** Rolls every gym girl's impression of your fitness again the given number of times, keeping the highest. */
 export const impressGymGirls = (
   gymGirls: SeatedGirl[],
   savedGirls: Record<string, Girl>,
   rolls: number,
   fitness: number,
-  feats: number,
 ) =>
   updateGirls(gymGirls, savedGirls, (girl) =>
-    range(rolls).reduce((impressed) => impress(impressed, "Fitness", fitness, feats), girl),
+    range(rolls).reduce((impressed) => impress(impressed, "Fitness", fitness), girl),
   );

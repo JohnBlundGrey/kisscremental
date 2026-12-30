@@ -117,25 +117,28 @@ New Year 2027. No prestige until the first loop is finished.
   places: same check, a public failure costs something, and energy and fatigue
   limit how often you can use it.
 
-## Attraction rework (ideas, not settled)
+## Attraction rework (not built)
 
-Built so far in simpler form: records multiply fitness impressions, a dislike counts as
-0, impressions have one decimal (a ~x1.35 patience buff over whole numbers; open whether to compensate).
+- **Attributes:** aspects of you (the stats), levelled with determination.
+- **Impressions:** her view of each attribute, earned by impressing her: rolled from
+  your level (`level^0.6 / 2.5`, level 18 ≈ 2.3 plus luck), rerolled by skills (drinks, gym
+  sets).
+- **Luck:** the roll's bonus has a chance of 0.2^(k²) to reach k: median ≈ 0.66, 1.5 ≈
+  2.7%, 2 ≈ 1 in 600.
+- **Preferences:** a dislike makes the impression harder to get (× 0.5 on the roll),
+  then it counts like any other. An interest counts more: its impression is × 1.15 in the
+  curve.
+- **Two translations of an impression:**
+  - **Patience:** `60 × mean of 2^(0.4 × (w × impression)^1.71)`, w 1.15 for interests,
+    else 1. Impression 1 ≈ 79, 2 ≈ 150, 3 ≈ 370, ~98 hits the number limit (e308). The top
+    term dominates, so a high preferred impression beats a high average. The fitness
+    milestone makes the 0.4 × 1.1.
+  - **Production:** boosts its producer, multiplied by feats.
+- **Attraction:** the overall relationship level and starting patience: the same mean on
+  the impression scale, `(log2(mean) / 0.4)^(1 / 1.71)`. Computed in log space. Shown
+  as one number, with her impressions (♥ interest, ✕ dislike) on hover.
+- **Skills → feats → production; skills → rerolls.** Feats no longer multiply the
+  impression itself, so they don't inflate patience.
+- **Tension** stays tied to attribute levels for now.
+- **Tiers** still divide patience.
 
-- **Attributes and feats:** impression = attribute × feats. Attributes are the
-  baseline and every level should matter. Feats (1RM, 10RM, 100 push-ups) are
-  multipliers, so new ones are easy to add. Strength only counts through feats.
-- **Patience:** a weighted sum of `base^impression` per stat, so a 4, 3, 2, 3 beats a
-  3, 3, 3, 3. One global base, used for balancing.
-- **Preferences:** weights in that sum. They make an impression count for more, not
-  roll higher. A dislike is a low weight, which punishes a too specialized build.
-- **Tiers:** divide the final patience, see Tier 1. Any tier can reach 100% with
-  enough stats.
-- **Scale:** 100% could be e308, a nod to the infinity problem. 0.1% is then about
-  one doubling.
-
-Open questions:
-
-- Should 100% map to patience or interest? Interest is the measure of success.
-- How much should luck matter? A flat bonus keeps its value, a percentage grows.
-- Should one maxed stat be enough for 100%? With a plain sum it nearly is.

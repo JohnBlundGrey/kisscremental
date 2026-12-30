@@ -49,7 +49,7 @@ export const getFatiguePerEnergy = (stamina: number) =>
 /** Records in kg per +1 to the feat multiplier. */
 const RECORDS_PER_FEAT = 400;
 
-/** Multiplier on fitness impressions from your records: 1 + their sum / `RECORDS_PER_FEAT`. */
+/** Multiplier on a fitness impression's boost to production from your records: 1 + their sum / `RECORDS_PER_FEAT`. */
 export const getFeatMultiplier = (records: number[]) => 1 + sum(records) / RECORDS_PER_FEAT;
 
 /** Weight of the bar with the given plates on. */

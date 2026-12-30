@@ -1,6 +1,6 @@
 import { getGirl, type Girl, type GirlSlot, getTier, type Place, type Stat } from "./girls";
 import { createProducers } from "./producers";
-import { getAttraction, STAT_MILESTONES } from "./stats";
+import { getPatienceDoublings, STAT_MILESTONES } from "./stats";
 
 /** Interest at the start of a meeting and after a change of pace. */
 export const STARTING_INTEREST = 10;
@@ -8,9 +8,14 @@ export const STARTING_INTEREST = 10;
 /** Max patience multiplier per tier. */
 const TIER_PATIENCE = 0.5;
 
-/** Patience at the start of a meeting. Doubles for every percent of attraction, and is multiplied by `TIER_PATIENCE` per tier. */
+/** Patience at the start of a meeting before her impressions double it. */
+const BASE_PATIENCE = 60;
+
+/** Patience at the start of a meeting. Doubles with her impressions of your stats, and is multiplied by `TIER_PATIENCE` per tier. */
 export const getMaxPatience = (stats: Record<Stat, number>, girl: Girl) =>
-  Math.round(30 * 2 ** getAttraction(stats, girl) * TIER_PATIENCE ** getTier(girl));
+  Math.round(
+    BASE_PATIENCE * 2 ** getPatienceDoublings(stats, girl) * TIER_PATIENCE ** getTier(girl),
+  );
 
 /** Patience a change of pace gives back, up to her max: 10% of max patience from the creativity milestone, otherwise 0. */
 export const getPacePatience = (stats: Record<Stat, number>, girl: Girl) =>

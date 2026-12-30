@@ -2,12 +2,7 @@ import { compact, mapValues } from "lodash-es";
 import { useMeetingStore } from "../store/meetingStore";
 import { usePlayerStore } from "../store/playerStore";
 import { type AchievementName, addAchievements, hasAchievement } from "./achievements";
-import {
-  getCharmMultiplier,
-  getDrinkExp,
-  getHappyHourSeconds,
-  HAPPY_HOUR_TIPS,
-} from "./bartending";
+import { getDrinkExp, getHappyHourSeconds, HAPPY_HOUR_TIPS } from "./bartending";
 import { sendMeetingEndChains } from "./messages";
 import { getPaceAchievements } from "./pace";
 import { isRightMix } from "./drinks";
@@ -40,6 +35,7 @@ import {
   createProducers,
   getAscensionCost,
   getAscensionPatience,
+  getFeats,
   getProduction,
   getTotalCost,
   PRODUCERS,
@@ -50,7 +46,6 @@ import { BANK_CAP, BANK_RATE, getBankedSeconds } from "./timeBank";
 import {
   addExp,
   getFatiguePerEnergy,
-  getFeatMultiplier,
   getFitnessRolls,
   passTrainingTime,
   REP_SECONDS,
@@ -283,21 +278,8 @@ export const tick = (seconds: number) => {
   const waitSeconds = seconds + banked;
   if (speed > 1) setPlayer({ timeBank: timeBank - banked, speed: timeBank > banked ? speed : 1 });
   setPlayer((state) => {
-    const {
-      achievements,
-      advertising,
-      customer,
-      happyHourLeft,
-      happyHourRecord,
-      playerScores,
-      records,
-      savedGirls,
-      stats,
-    } = state;
-    const feats = {
-      Fitness: getFeatMultiplier(records),
-      Charm: getCharmMultiplier(happyHourRecord),
-    };
+    const { achievements, advertising, customer, happyHourLeft, playerScores, savedGirls, stats } =
+      state;
     const meeting = useMeetingStore.getState();
     // Checked before arrivals, which can take her seat.
     const customerLeft =
@@ -320,7 +302,7 @@ export const tick = (seconds: number) => {
         nextGirlIn[place],
         waitSeconds,
         getArrivalSeconds(place, advertising),
-        () => pickArrival(generateGirl(stats, feats, place), savedGirls, present),
+        () => pickArrival(generateGirl(stats, place), savedGirls, present),
       );
       placeGirls[place] = passed.girls;
       nextGirlIn[place] = passed.nextGirlIn;
@@ -346,7 +328,6 @@ export const tick = (seconds: number) => {
       state.savedGirls,
       getFitnessRolls(state.liftPlates, state.reps),
       state.stats.Fitness,
-      getFeatMultiplier(state.records),
     );
     return {
       ...training,
@@ -386,14 +367,7 @@ export const tick = (seconds: number) => {
       if (!served) {
         return { serveTimeLeft: Math.max(0, serveTimeLeft - seconds), ...happyHourState };
       }
-      const impressed = impressBarGirl(
-        placeGirls.Bar,
-        savedGirls,
-        seat,
-        order.rolls,
-        stats.Charm,
-        getCharmMultiplier(happyHourRecord),
-      );
+      const impressed = impressBarGirl(placeGirls.Bar, savedGirls, seat, order.rolls, stats.Charm);
       const Bar = addDrink(impressed.slots, seat);
       const [newBartending, newBartendingExp] = addExp(
         bartending,
@@ -417,7 +391,8 @@ export const tick = (seconds: number) => {
   if (!active) return;
   const girl = getMeetingGirl();
 
-  const { achievements, stats, unlockedProducers } = usePlayerStore.getState();
+  const { achievements, happyHourRecord, records, stats, unlockedProducers } =
+    usePlayerStore.getState();
   const produced = getProduction(
     producers,
     stats,
@@ -425,6 +400,7 @@ export const tick = (seconds: number) => {
     paceChanges,
     unlockedProducers,
     tension,
+    getFeats(records, happyHourRecord),
   ).map((perSecond) => perSecond * waitSeconds);
   const interest = state.interest + produced[0];
   setMeeting({

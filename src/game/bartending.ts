@@ -19,7 +19,7 @@ const RECORD_PER_CHARM = 200;
 export const getHappyHourSeconds = (energy: number, bartending: number) =>
   energy * SECONDS_PER_ENERGY * (1 + BARTENDING_LENGTH * bartending);
 
-/** Multiplier on charm impressions from your happy hour record: 1 + record / `RECORD_PER_CHARM`. */
+/** Multiplier on a charm impression's boost to production from your happy hour record: 1 + record / `RECORD_PER_CHARM`. */
 export const getCharmMultiplier = (record: number) => 1 + record / RECORD_PER_CHARM;
 
 /** Bartending exp for a drink served right in happy hour, from its points and the combo including it. */
