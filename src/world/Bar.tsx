@@ -29,7 +29,7 @@ export const Bar = () => {
   const customerGirl = barGirls.find(({ seat }) => seat === customer.seat);
 
   return (
-    <div className="relative w-full">
+    <div className="@container relative w-full">
       <img className="w-full" src={barImage} alt="" />
       <label className="absolute top-4 left-1/2 w-[30%] -translate-x-1/2 rounded bg-black/60 px-3 py-1 text-white">
         Player score: {Math.round(playerScore)}

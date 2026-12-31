@@ -56,8 +56,10 @@ export const Mixing = () => {
           value={serveSeconds - serveTimeLeft}
         />
       )}
-      <div className="absolute top-[76%] left-[85%] -translate-1/2">{ingredientButton("Beer")}</div>
-      <div className="absolute top-[83%] right-[2%] left-[2%] flex items-start gap-4">
+      <div className="absolute top-[76%] left-[85%] -translate-1/2 @max-5xl:top-full @max-5xl:left-[2%] @max-5xl:z-10 @max-5xl:mt-2 @max-5xl:translate-none">
+        {ingredientButton("Beer")}
+      </div>
+      <div className="absolute top-[83%] right-[2%] left-[2%] flex items-start gap-4 @max-5xl:inset-x-0 @max-5xl:top-full @max-5xl:flex-wrap @max-5xl:bg-black @max-5xl:px-[2%] @max-5xl:pt-12 @max-5xl:pb-2">
         <div className="grid grid-flow-col grid-rows-3 gap-1">
           {getAvailable(ALCOHOL, advanced).map(ingredientButton)}
         </div>
@@ -67,7 +69,7 @@ export const Mixing = () => {
         <div className="grid grid-cols-[auto_auto] gap-1">
           {getAvailable(GARNISHES, advanced).map(ingredientButton)}
         </div>
-        <ul className="max-h-28 min-w-0 flex-1 overflow-y-auto rounded bg-black/60 px-3 py-2 text-sm text-white">
+        <ul className="max-h-28 min-w-0 flex-1 overflow-y-auto @max-5xl:basis-full rounded bg-black/60 px-3 py-2 text-sm text-white">
           {getRecipes(advanced)
             .slice(1)
             .map(({ name, ingredients }) => (
