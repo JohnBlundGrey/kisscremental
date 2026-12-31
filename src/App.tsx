@@ -14,13 +14,12 @@ const TABS = ["World", "You", "Achievements", "Phone"] as const;
 
 const App = () => {
   const youUnlocked = usePlayerStore((state) => state.youUnlocked);
-  const achievementsUnlocked = usePlayerStore((state) => state.achievements.some(Boolean));
   const newAchievement = usePlayerStore((state) => state.newAchievement);
   const hasContacts = usePlayerStore((state) => Object.keys(state.savedGirls).length > 0);
   const unlockedTabs = {
     World: true,
     You: youUnlocked,
-    Achievements: achievementsUnlocked,
+    Achievements: true,
     Phone: hasContacts,
   };
   const [tab, setTab] = useState<(typeof TABS)[number]>("World");

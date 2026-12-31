@@ -18,7 +18,7 @@ const START_WEIGHT = 40;
 const COST_BASE = 1.15;
 const STRENGTH_CUT = 0.2;
 /** How much heavier the weight feels at 0 energy. */
-const TIRED_WEIGHT = 0.15;
+const TIRED_WEIGHT = 0.2;
 /** Each stamina level multiplies `TIRED_WEIGHT` by this. */
 const STAMINA_TIRED_CUT = 0.98;
 const REFILL_PER_SECOND = 10;

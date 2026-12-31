@@ -107,7 +107,7 @@ export const passPlaceTime = (
   const arrived = nextGirlIn <= seconds;
   return {
     girls: arrived ? addGirl(staying, generate(), place, savedGirls) : staying,
-    nextGirlIn: nextGirlIn - seconds + (arrived ? arrivalSeconds : 0),
+    nextGirlIn: Math.max(0, nextGirlIn - seconds + (arrived ? arrivalSeconds : 0)),
   };
 };
 

@@ -56,10 +56,6 @@ export const getPickedImage = (girl: Girl) => findImage(girl, IMAGE_KEYS[girl.pi
 /** Her gym image. */
 const getGymImage = (girl: Girl) => findImage(girl, IMAGE_KEYS.gym);
 
-/** Her image at a place: her picked image once she's in your contacts, otherwise her gym image at the gym or her first meeting image. */
+/** Her image at a place: her gym image at the gym, otherwise her first meeting image. */
 export const getPlaceImage = (girl: Girl, place: Place) =>
-  girl.images.profile
-    ? getPickedImage(girl)
-    : place === "Gym"
-      ? getGymImage(girl)
-      : getGirlImage(girl, 0);
+  place === "Gym" ? getGymImage(girl) : getGirlImage(girl, 0);

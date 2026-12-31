@@ -79,7 +79,7 @@ export const MAX_COST_ROLL = 2;
 /** Action tension added per level of its stat, as a share, if she likes the stat. */
 const LIKED_ACTION_TENSION = 0.01;
 /** Every producer's multiplier per power of ten of tension. */
-const TENSION_BOOST_PER_DECADE = 1.2;
+const TENSION_BOOST_PER_DECADE = 1.4;
 
 /** Whether she allows tension actions: tier 1 and up, or every girl with Higher Stakes. */
 export const hasTension = (girl: Girl, achievements: boolean[]) =>
