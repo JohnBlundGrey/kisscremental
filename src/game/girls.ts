@@ -32,7 +32,7 @@ export const STATS = ["Fitness", "Charm", "Creativity", "Intelligence"] as const
 export type Stat = (typeof STATS)[number];
 
 /** Places where girls can be met. */
-export const PLACES = ["Bar", "Gym"] as const;
+export const PLACES = ["Bar", "Gym", "Circus"] as const;
 
 /** A place where girls can be met. */
 export type Place = (typeof PLACES)[number];
@@ -45,7 +45,7 @@ type Archetype = {
   spawnChance: Partial<Record<Place, number>>;
   /** How likely each stat is as her interest, relative to unlisted stats at 1. */
   interestWeights: Partial<Record<Stat, number>>;
-  /** Added to her stay at a place, as a share of the base stay. */
+  /** Her stay at a place is multiplied by 1 plus this. */
   stayBonus: number;
 };
 
@@ -60,6 +60,13 @@ const ARCHETYPES = [
     spawnChance: { Gym: 0.1 },
     interestWeights: { Fitness: 4 },
     stayBonus: 1,
+  },
+  {
+    name: "Renaissance",
+    tier: 1,
+    spawnChance: { Circus: 0.1 },
+    interestWeights: { Creativity: 4 },
+    stayBonus: 1.5,
   },
 ] satisfies Archetype[];
 
@@ -104,7 +111,7 @@ export const generateGirl = (stats: Record<Stat, number>, place: Place) => {
   return {
     name: sample(NAMES),
     age: random(18, 25),
-    hairColor: sample(HAIR_COLORS),
+    hairColor: sample(HAIR_COLORS) as string,
     archetype: archetype?.name ?? "Normal",
     interests: [interest],
     dislikes,
@@ -115,11 +122,13 @@ export const generateGirl = (stats: Record<Stat, number>, place: Place) => {
     images: {} as Partial<Record<UnlockableImage, boolean>>,
     /** Unlocked image she shows once she's in your contacts. */
     pickedImage: "profile" as UnlockableImage,
+    /** Id of the tailored girl she is, with her own images and message chains. */
+    tailored: undefined as string | undefined,
   };
 };
 
 /** Images of a girl that can be unlocked. */
-export type UnlockableImage = "profile";
+export type UnlockableImage = "profile" | "selfie";
 
 /** A generated girl. */
 export type Girl = ReturnType<typeof generateGirl>;

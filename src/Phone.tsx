@@ -40,7 +40,9 @@ const Contacts = ({
             <div>
               <p className="font-bold">{girl.name}</p>
               <p>{girl.age}</p>
-              <p className="mt-1 text-xs">Likes {girl.interests.join(", ")}</p>
+              {girl.interests.length > 0 && (
+                <p className="mt-1 text-xs">Likes {girl.interests.join(", ")}</p>
+              )}
               {girl.dislikes.length > 0 && (
                 <p className="text-xs">Dislikes {girl.dislikes.join(", ")}</p>
               )}

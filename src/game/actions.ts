@@ -5,6 +5,7 @@ import { type AchievementName, addAchievements, hasAchievement } from "./achieve
 import { getDrinkExp, getHappyHourSeconds, HAPPY_HOUR_TIPS } from "./bartending";
 import { sendMeetingEndChains } from "./messages";
 import { getPaceAchievements } from "./pace";
+import { ALEX } from "./tailored";
 import { isRightMix } from "./drinks";
 import { generateGirl, getGirl, type Girl, type Place, PLACES, type Stat } from "./girls";
 import {
@@ -243,23 +244,43 @@ export const startHappyHour = () =>
     fatigue: fatigue + energy * getFatiguePerEnergy(stamina),
   }));
 
-/** Ends the meeting, pays out determination, unlocks the You tab and sends saved girls the messages it triggers. */
+/** Ends the meeting, pays out determination, unlocks the You tab, adds Alex to your contacts and sends saved girls the messages it triggers. */
 export const endMeeting = () => {
   const { peakInterest } = useMeetingStore.getState();
   const girl = getMeetingGirl();
   setMeeting({ active: false });
-  setPlayer(({ determination, savedGirls, chats }) => ({
-    youUnlocked: true,
-    determination: determination + getDetermination(peakInterest, girl),
-    chats: sendMeetingEndChains(savedGirls, chats),
-  }));
+  setPlayer(({ achievements, determination, savedGirls, chats }) => {
+    const withAlex = { alex: ALEX, ...savedGirls };
+    return {
+      youUnlocked: true,
+      determination: determination + getDetermination(peakInterest, girl),
+      savedGirls: withAlex,
+      chats: sendMeetingEndChains(withAlex, chats, achievements),
+    };
+  });
 };
 
-/** Shows the next message in her chat. Doesn't check if there is one. */
+/** Shows the next message in her chat. An image is unlocked and becomes her contact image, and the place it unlocks is unlocked. Doesn't check if there is one. */
 export const readMessage = (girlId: string) =>
-  setPlayer(({ chats }) => ({
-    chats: { ...chats, [girlId]: { ...chats[girlId], read: chats[girlId].read + 1 } },
-  }));
+  setPlayer(({ chats, savedGirls }) => {
+    const chat = chats[girlId];
+    const message = chat.messages[chat.read];
+    const girl = savedGirls[girlId];
+    return {
+      chats: { ...chats, [girlId]: { ...chat, read: chat.read + 1 } },
+      ...("image" in message && {
+        savedGirls: {
+          ...savedGirls,
+          [girlId]: {
+            ...girl,
+            images: { ...girl.images, [message.image]: true },
+            pickedImage: message.image,
+          },
+        },
+      }),
+      ...(message.unlocks === "Circus" && { circusUnlocked: true }),
+    };
+  });
 
 /** Adds seconds spent away to the time bank at `BANK_RATE`, up to `BANK_CAP`. */
 export const bankTime = (seconds: number) =>

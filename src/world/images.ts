@@ -1,7 +1,7 @@
 import { range } from "lodash-es";
 import type { Girl, Place } from "../game/girls";
 
-const IMAGES = import.meta.glob<string>("../images/*/*/*.jpeg", {
+const IMAGES = import.meta.glob<string>(["../images/*/*/*.jpeg", "../images/*/*.jpeg"], {
   eager: true,
   import: "default",
 });
@@ -9,12 +9,14 @@ const IMAGES = import.meta.glob<string>("../images/*/*/*.jpeg", {
 /** Pace changes needed to reach each meeting image. */
 const STAGE_PACE_CHANGES = [0, 1, 3];
 
-const getFolders = ({ archetype, hairColor }: Girl) =>
-  [archetype.toLowerCase(), "normal"].map(
+const getFolders = ({ archetype, hairColor, tailored }: Girl) => [
+  ...(tailored ? [`../images/${tailored}`] : []),
+  ...[archetype.toLowerCase(), "normal"].map(
     (folder) => `../images/${folder}/${hairColor.toLowerCase()}`,
-  );
+  ),
+];
 
-/** First image found for the names, like "meeting2", in her folder, then the normal girl's. Each index counts down to 0; no index means 0. */
+/** First image found for the names, like "meeting2", in her tailored folder, her archetype's folder, then the normal girl's. Each index counts down to 0; no index means 0. */
 const findImage = (girl: Girl, names: string[]) =>
   getFolders(girl)
     .flatMap((folder) =>
@@ -39,6 +41,7 @@ const IMAGE_KEYS = {
   profile: ["profile", "meeting2"],
   gym: ["gym", "meeting"],
   hug: ["hug"],
+  selfie: ["selfie"],
 } satisfies Record<string, string[]>;
 
 /** Files to show after each tension action that has an image. */

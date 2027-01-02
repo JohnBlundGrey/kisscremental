@@ -116,6 +116,10 @@ New Year 2027. No prestige until the first loop is finished.
   permanent bonus the first time. Flashy feats unlock a peacock move at fitting
   places: same check, a public failure costs something, and energy and fatigue
   limit how often you can use it.
+- **Circus:** Creativity location with room for many small acts (tarot, mirror maze,
+  rigged games, acrobatics, animal handling) and new archetypes (acrobat, fortune teller,
+  tamer). First mini-game idea: tarot readings using real card meanings, learned like
+  drink recipes. The location unlocks before its job; how you get the job is open.
 
 ## Attraction rework (not built)
 

@@ -18,6 +18,7 @@ export const usePlayerStore = create(
       /** Whether an achievement was earned since the Achievements tab was last opened. */
       newAchievement: false,
       locationsUnlocked: false,
+      circusUnlocked: false,
       hasJob: false,
       money: 0,
       advertising: 0,
@@ -37,11 +38,13 @@ export const usePlayerStore = create(
       placeGirls: {
         Bar: addGirl([], { girl: generateGirl(STARTING_STATS, "Bar") }, "Bar", {}),
         Gym: addGirl([], { girl: generateGirl(STARTING_STATS, "Gym") }, "Gym", {}),
+        Circus: addGirl([], { girl: generateGirl(STARTING_STATS, "Circus") }, "Circus", {}),
       },
       /** Seconds until the next girl arrives at each place. */
       nextGirlIn: {
         Bar: PLACE_SETTINGS.Bar.arrivalSeconds,
         Gym: PLACE_SETTINGS.Gym.arrivalSeconds,
+        Circus: PLACE_SETTINGS.Circus.arrivalSeconds,
       },
       strength: 0,
       /** Exp toward the next strength level. */
@@ -66,7 +69,7 @@ export const usePlayerStore = create(
       /** Phone chat with each saved girl by her id. Missing until a meeting ends after you saved her. */
       chats: {} as Record<string, Chat>,
       /** Player score at each place. */
-      playerScores: { Bar: 0, Gym: 0 },
+      playerScores: { Bar: 0, Gym: 0, Circus: 0 },
       unlockedProducers: 3,
       unlockedStats: 2,
       determination: 0,

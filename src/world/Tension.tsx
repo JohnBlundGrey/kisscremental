@@ -1,5 +1,6 @@
 import { doTensionAction } from "../game/actions";
 import { getMaxPatience } from "../game/meeting";
+import { getActionTexts } from "../game/actionTexts";
 import {
   getActionPatience,
   getTensionBoost,
@@ -26,10 +27,10 @@ export const TensionThread = () => {
 
   const used = TENSION_ACTIONS.filter(
     ({ name }) => usedActions.includes(name) && !keptActions.includes(name),
-  );
+  ).map((action) => getActionTexts(action, girl));
   const failed = TENSION_ACTIONS.filter(
     ({ name }) => failedActions.includes(name) && !usedActions.includes(name),
-  );
+  ).map((action) => getActionTexts(action, girl));
 
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-y-auto max-sm:col-span-2 max-sm:h-48">

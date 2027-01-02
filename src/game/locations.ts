@@ -13,11 +13,21 @@ import {
   updateGirls,
 } from "./girls";
 
-/** Each place's most girls at once, seconds between new girls arriving before advertising, and the stat she's impressed by there. Arrivals pause while it's full. */
+/** Each place's most girls at once, seconds between new girls arriving before advertising, the stat she's impressed by there, her base stay in seconds, and the stay multiplier minus 1 if she's interested in that stat. Arrivals pause while it's full. */
 export const PLACE_SETTINGS = {
-  Bar: { seats: 3, arrivalSeconds: 120, stat: "Charm" },
-  Gym: { seats: 7, arrivalSeconds: 60, stat: "Fitness" },
-} satisfies Record<Place, { seats: number; arrivalSeconds: number; stat: Stat }>;
+  Bar: { seats: 3, arrivalSeconds: 120, stat: "Charm", staySeconds: 180, interestStayBonus: 0.5 },
+  Gym: { seats: 7, arrivalSeconds: 60, stat: "Fitness", staySeconds: 180, interestStayBonus: 0.5 },
+  Circus: {
+    seats: 10,
+    arrivalSeconds: 10,
+    stat: "Creativity",
+    staySeconds: 30,
+    interestStayBonus: 1,
+  },
+} satisfies Record<
+  Place,
+  { seats: number; arrivalSeconds: number; stat: Stat; staySeconds: number; interestStayBonus: number }
+>;
 
 /** Seconds between new girls arriving at a place. Each advertising level makes it 2% shorter at the bar. */
 export const getArrivalSeconds = (place: Place, advertising: number) =>
@@ -29,14 +39,15 @@ export const ADVERTISING_CHARM = 15;
 /** Money price of the next advertising level: 50, then x1.15. */
 export const getAdvertisingPrice = (advertising: number) => Math.round(50 * 1.15 ** advertising);
 
-const BASE_STAY_SECONDS = 180;
-/** Added to the stay when she's interested in the place's stat, as a share of the base stay. */
-const INTEREST_STAY_BONUS = 0.5;
-
-/** Seconds a girl stays at a place before leaving. Longer if she's interested in the place's stat, and by her archetype's stay bonus. */
-const getStaySeconds = (girl: Girl, placeStat: Stat) =>
-  BASE_STAY_SECONDS *
-  (1 + (girl.interests.includes(placeStat) ? INTEREST_STAY_BONUS : 0) + getStayBonus(girl));
+/** Seconds a girl stays at a place before leaving. Multiplied if she's interested in the place's stat, and by her archetype's stay bonus. */
+const getStaySeconds = (girl: Girl, place: Place) => {
+  const { staySeconds, stat, interestStayBonus } = PLACE_SETTINGS[place];
+  return (
+    staySeconds *
+    (1 + (girl.interests.includes(stat) ? interestStayBonus : 0)) *
+    (1 + getStayBonus(girl))
+  );
+};
 
 type SeatedGirl = GirlSlot & { seat: number; leaveIn: number; drinks: number };
 
@@ -51,7 +62,7 @@ export const addGirl = (
     range(girls.length + 1),
     girls.map(({ seat }) => seat),
   );
-  const leaveIn = getStaySeconds(getGirl(slot, savedGirls), PLACE_SETTINGS[place].stat);
+  const leaveIn = getStaySeconds(getGirl(slot, savedGirls), place);
   return [...girls, { ...slot, seat, leaveIn, drinks: 0 }];
 };
 
